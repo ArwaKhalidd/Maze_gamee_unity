@@ -302,7 +302,7 @@ public static class MazeSceneSetup
             Undo.RegisterCreatedObjectUndo(esGO, "Create EventSystem");
         }
 
-        // ── 11. Victory UI Panel ────────────────────────────────────────────
+        // ── 11. Victory & Pause UI Panels ───────────────────────────────────
         Canvas hudCanvas = Object.FindObjectOfType<Canvas>();
         GameObject victoryPanel = null;
         if (hudCanvas != null)
@@ -315,6 +315,16 @@ public static class MazeSceneSetup
             else
             {
                 victoryPanel = CreateVictoryPanel(hudCanvas.transform, gm);
+            }
+
+            if (hudCanvas.GetComponent<PauseMenu>() == null)
+            {
+                PauseMenu pauseMenu = hudCanvas.gameObject.AddComponent<PauseMenu>();
+                Transform existingPause = hudCanvas.transform.Find("PausePanel");
+                GameObject pausePanel = existingPause != null
+                    ? existingPause.gameObject
+                    : CreatePausePanel(hudCanvas.transform, pauseMenu);
+                pauseMenu.pausePanel = pausePanel;
             }
         }
 
@@ -415,6 +425,48 @@ public static class MazeSceneSetup
 
         panelGO.SetActive(false);
         Undo.RegisterCreatedObjectUndo(panelGO, "Create VictoryPanel");
+        return panelGO;
+    }
+
+    static GameObject CreatePausePanel(Transform canvasTransform, PauseMenu pauseMenu)
+    {
+        GameObject panelGO = new GameObject("PausePanel");
+        panelGO.transform.SetParent(canvasTransform, false);
+
+        RectTransform panelRect = panelGO.AddComponent<RectTransform>();
+        panelRect.anchorMin = Vector2.zero;
+        panelRect.anchorMax = Vector2.one;
+        panelRect.offsetMin = Vector2.zero;
+        panelRect.offsetMax = Vector2.zero;
+
+        Image panelBg = panelGO.AddComponent<Image>();
+        panelBg.color = new Color(0f, 0f, 0f, 0.7f);
+
+        GameObject titleGO = new GameObject("PauseTitle");
+        titleGO.transform.SetParent(panelGO.transform, false);
+        RectTransform titleRect = titleGO.AddComponent<RectTransform>();
+        titleRect.anchoredPosition = new Vector2(0f, 110f);
+        titleRect.sizeDelta = new Vector2(400f, 80f);
+
+        TextMeshProUGUI titleTMP = titleGO.AddComponent<TextMeshProUGUI>();
+        titleTMP.text = "Paused";
+        titleTMP.fontSize = 48f;
+        titleTMP.alignment = TextAlignmentOptions.Center;
+        titleTMP.color = Color.white;
+
+        Button resumeBtn = CreateUIButton("ResumeButton", "Resume", panelGO.transform, new Vector2(0f, 20f));
+        Button restartBtn = CreateUIButton("RestartButton", "Restart", panelGO.transform, new Vector2(0f, -50f));
+        Button menuBtn = CreateUIButton("MainMenuButton", "Main Menu", panelGO.transform, new Vector2(0f, -120f));
+
+        if (pauseMenu != null)
+        {
+            UnityEventTools.AddPersistentListener(resumeBtn.onClick, pauseMenu.Resume);
+            UnityEventTools.AddPersistentListener(restartBtn.onClick, pauseMenu.Restart);
+            UnityEventTools.AddPersistentListener(menuBtn.onClick, pauseMenu.MainMenu);
+        }
+
+        panelGO.SetActive(false);
+        Undo.RegisterCreatedObjectUndo(panelGO, "Create PausePanel");
         return panelGO;
     }
 
