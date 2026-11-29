@@ -124,15 +124,25 @@ public class MazeSpawner : MonoBehaviour
     void EnsureWallColliders()
     {
         Transform buildRoot = mazeGenerator.transform.Find("MazeBuild");
-        if (buildRoot == null) return;
-
-        foreach (MeshRenderer mr in buildRoot.GetComponentsInChildren<MeshRenderer>(true))
+        if (buildRoot == null)
         {
-            if (mr.GetComponent<Collider>() == null)
-            {
-                mr.gameObject.AddComponent<BoxCollider>();
-            }
+            Debug.LogWarning("[MazeSpawner] MazeBuild root not found – walls may have no colliders.");
+            return;
         }
+
+        int added = 0;
+        foreach (MeshFilter mf in buildRoot.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (mf.sharedMesh == null) continue;
+            if (mf.GetComponent<Collider>() != null) continue;
+
+            MeshCollider mc = mf.gameObject.AddComponent<MeshCollider>();
+            mc.sharedMesh = mf.sharedMesh;
+            mc.convex = false;
+            added++;
+        }
+
+        Debug.Log($"[MazeSpawner] Added MeshCollider to {added} wall pieces.");
     }
 
     Vector2Int PickStartCell(MazeGrid grid)
@@ -256,8 +266,10 @@ public class MazeSpawner : MonoBehaviour
         float worldW = grid.Width  * cs + wt;
         float worldD = grid.Height * cs + wt;
 
-        Vector3 localCentre = new Vector3(grid.Width * cs * 0.5f, -0.5f, grid.Height * cs * 0.5f);
+        // Unity's default Plane mesh is 10 m × 10 m at localScale (1,1,1),
+        // so we divide by 10 to convert world metres to scale units.
+        Vector3 localCentre = new Vector3(grid.Width * cs * 0.5f, 0f, grid.Height * cs * 0.5f);
         floor.position   = mazeGenerator.transform.TransformPoint(localCentre);
-        floor.localScale = new Vector3(worldW, 1f, worldD);
+        floor.localScale = new Vector3(worldW / 10f, 1f, worldD / 10f);
     }
 }
