@@ -199,14 +199,18 @@ public class MazeSpawner : MonoBehaviour
             return;
         }
 
+        Vector3 targetPos = CellToWorld(cell.x, cell.y, playerSpawnHeight);
+        player.position = targetPos;
+
         Rigidbody rb = player.GetComponent<Rigidbody>();
         if (rb != null)
         {
+            rb.position        = targetPos;
             rb.velocity        = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
         }
 
-        player.position = CellToWorld(cell.x, cell.y, playerSpawnHeight);
+        Physics.SyncTransforms();
     }
 
     void MoveFinishToCell(Vector2Int cell)

@@ -286,7 +286,11 @@ public static class MazeSceneSetup
 
         // Always re-wire victoryPanel – this is the most common missing link
         if (sceneFinish != null && victoryPanel != null)
+        {
             sceneFinish.victoryPanel = victoryPanel;
+            EditorUtility.SetDirty(sceneFinish);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(sceneFinish);
+        }
 
         // ── 13. MazeSpawner (on MazeGenerator GO) ────────────────────────────
         MazeSpawner spawner = mazeGO.GetComponent<MazeSpawner>();

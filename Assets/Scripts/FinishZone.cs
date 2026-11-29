@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>
 /// Finish area trigger.
 /// When the player enters: stops player movement, triggers Win state, and shows the Victory UI.
-/// Requires a Collider with "Is Trigger" enabled.
+/// Works with both trigger and solid colliders.
 /// </summary>
 public class FinishZone : MonoBehaviour
 {
@@ -13,41 +13,71 @@ public class FinishZone : MonoBehaviour
 
     private bool triggered = false;
 
+    void Awake()
+    {
+        if (victoryPanel == null)
+            victoryPanel = FindVictoryPanel();
+    }
+
     void OnTriggerEnter(Collider other)
     {
+        TryTrigger(other.gameObject);
+    }
+
+    void OnCollisionEnter(Collision collision)
+    {
+        TryTrigger(collision.gameObject);
+    }
+
+    void TryTrigger(GameObject hitObject)
+    {
         if (triggered) return;
+        if (!IsPlayer(hitObject)) return;
 
-        if (other.CompareTag("Player") || other.GetComponent<PlayerMovement>() != null)
+        triggered = true;
+        StopPlayer(hitObject);
+
+        if (GameManager.Instance != null)
+            GameManager.Instance.WinGame();
+
+        if (victoryPanel == null)
+            victoryPanel = FindVictoryPanel();
+
+        if (victoryPanel != null)
+            victoryPanel.SetActive(true);
+        else
+            Debug.LogWarning("[FinishZone] victoryPanel is not assigned and could not be found!");
+    }
+
+    static GameObject FindVictoryPanel()
+    {
+        foreach (Canvas canvas in FindObjectsOfType<Canvas>(true))
         {
-            triggered = true;
-            StopPlayer(other.gameObject);
-
-            if (GameManager.Instance != null)
-            {
-                GameManager.Instance.WinGame();
-            }
-
-            if (victoryPanel != null)
-            {
-                victoryPanel.SetActive(true);
-            }
+            Transform vp = canvas.transform.Find("VictoryPanel");
+            if (vp != null)
+                return vp.gameObject;
         }
+        return null;
     }
 
     void StopPlayer(GameObject playerObj)
     {
         PlayerMovement movement = playerObj.GetComponent<PlayerMovement>();
         if (movement != null)
-        {
             movement.enabled = false;
-        }
 
         Rigidbody rb = playerObj.GetComponent<Rigidbody>();
         if (rb != null)
         {
-            rb.velocity = Vector3.zero;
+            rb.velocity        = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
-            rb.isKinematic = true;
+            rb.isKinematic     = true;
         }
+    }
+
+    static bool IsPlayer(GameObject go)
+    {
+        return go.CompareTag("Player")
+            || go.GetComponent<PlayerMovement>() != null;
     }
 }
