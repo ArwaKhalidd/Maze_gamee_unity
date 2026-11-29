@@ -181,6 +181,35 @@ public static class MazeSceneSetup
             Undo.RegisterCreatedObjectUndo(scoreGO, "Create ScoreText");
         }
 
+        // ── 7b. Timer UI ────────────────────────────────────────────────────
+        Timer timer = Object.FindObjectOfType<Timer>();
+        if (timer == null)
+        {
+            Canvas canvas = Object.FindObjectOfType<Canvas>();
+            if (canvas != null)
+            {
+                GameObject timerGO = new GameObject("TimerText");
+                timerGO.transform.SetParent(canvas.transform, false);
+
+                RectTransform timerRect = timerGO.AddComponent<RectTransform>();
+                timerRect.anchorMin = new Vector2(1f, 1f);
+                timerRect.anchorMax = new Vector2(1f, 1f);
+                timerRect.pivot = new Vector2(1f, 1f);
+                timerRect.anchoredPosition = new Vector2(-20f, -20f);
+                timerRect.sizeDelta = new Vector2(250f, 50f);
+
+                TextMeshProUGUI timerTMP = timerGO.AddComponent<TextMeshProUGUI>();
+                timerTMP.text = "Time: 00:00";
+                timerTMP.fontSize = 32f;
+                timerTMP.alignment = TextAlignmentOptions.Right;
+                timerTMP.color = Color.white;
+
+                timer = timerGO.AddComponent<Timer>();
+                timer.timerText = timerTMP;
+                Undo.RegisterCreatedObjectUndo(timerGO, "Create TimerText");
+            }
+        }
+
         // ── 8. Coin Prefab ──────────────────────────────────────────────────
         if (!AssetDatabase.IsValidFolder("Assets/Prefabs"))
         {
