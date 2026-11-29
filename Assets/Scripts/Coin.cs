@@ -34,6 +34,11 @@ public class Coin : MonoBehaviour
                 GameManager.Instance.AddScore(scoreValue);
             }
 
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayCoinSound();
+            }
+
             Destroy(gameObject);
         }
     }

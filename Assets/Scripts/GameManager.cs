@@ -76,6 +76,10 @@ public class GameManager : MonoBehaviour
 
         CurrentState = GameState.Win;
         Time.timeScale = 0f;         // pause physics
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayWinSound();
+        }
         Debug.Log("[GameManager] You WIN!");
     }
 
@@ -86,6 +90,10 @@ public class GameManager : MonoBehaviour
 
         CurrentState = GameState.Lose;
         Time.timeScale = 0f;         // pause physics
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayLoseSound();
+        }
         Debug.Log("[GameManager] You LOSE!");
     }
 

@@ -146,6 +146,14 @@ public static class MazeSceneSetup
             Undo.RegisterCreatedObjectUndo(gmGO, "Create GameManager");
         }
 
+        // ── 6b. AudioManager ────────────────────────────────────────────────
+        if (Object.FindObjectOfType<AudioManager>() == null)
+        {
+            GameObject audioGO = new GameObject("AudioManager");
+            audioGO.AddComponent<AudioManager>();
+            Undo.RegisterCreatedObjectUndo(audioGO, "Create AudioManager");
+        }
+
         // ── 7. Score UI Canvas ──────────────────────────────────────────────
         ScoreUI scoreUI = Object.FindObjectOfType<ScoreUI>();
         if (scoreUI == null)
