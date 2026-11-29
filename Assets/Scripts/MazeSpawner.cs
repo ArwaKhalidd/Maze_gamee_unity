@@ -76,6 +76,14 @@ public class MazeSpawner : MonoBehaviour
             return;
         }
 
+        // --- 0. Clear any stale MazeBuild children immediately ------------
+        Transform oldBuild = mazeGenerator.transform.Find("MazeBuild");
+        if (oldBuild != null)
+        {
+            for (int i = oldBuild.childCount - 1; i >= 0; i--)
+                DestroyImmediate(oldBuild.GetChild(i).gameObject);
+        }
+
         // --- 1. Generate --------------------------------------------------
         if (randomSeedOnPlay)
             mazeGenerator.ReseedAndGenerate();
@@ -89,14 +97,15 @@ public class MazeSpawner : MonoBehaviour
             return;
         }
 
-        // --- 2. Add BoxColliders to generated wall pieces -----------------
+        // --- 2. Add MeshColliders to generated wall pieces ----------------
         EnsureWallColliders();
+        Physics.SyncTransforms();
 
-        // --- 3. Fit floor (optional) --------------------------------------
+        // --- 3. Fit floor (with padding outside maze openings) ------------
         FitFloorToMaze(grid);
 
         // --- 4. Spawn player & finish -------------------------------------
-        StartCell = PickStartCell(grid);
+        StartCell = FindClearSpawnCell(grid, PickStartCell(grid));
         FinishCell = PickFinishCell(grid, StartCell);
 
         MovePlayerToCell(StartCell);
@@ -256,15 +265,37 @@ public class MazeSpawner : MonoBehaviour
         }
     }
 
+    Vector2Int FindClearSpawnCell(MazeGrid grid, Vector2Int preferred)
+    {
+        if (!IsCellBlocked(preferred))
+            return preferred;
+
+        foreach (MazeCell cell in grid.ActiveCells())
+        {
+            Vector2Int candidate = new Vector2Int(cell.X, cell.Y);
+            if (!IsCellBlocked(candidate))
+                return candidate;
+        }
+
+        return preferred;
+    }
+
+    bool IsCellBlocked(Vector2Int cell)
+    {
+        Vector3 checkPos = CellToWorld(cell.x, cell.y, playerSpawnHeight);
+        return Physics.CheckSphere(checkPos, 0.3f, ~0, QueryTriggerInteraction.Ignore);
+    }
+
     void FitFloorToMaze(MazeGrid grid)
     {
         if (floor == null) return;
 
         float cs = mazeGenerator.Parameters.CellSize;
         float wt = mazeGenerator.Parameters.WallThickness;
+        float padding = cs * 4f; // extra margin outside maze openings so the ball never falls off
 
-        float worldW = grid.Width  * cs + wt;
-        float worldD = grid.Height * cs + wt;
+        float worldW = grid.Width  * cs + wt + padding;
+        float worldD = grid.Height * cs + wt + padding;
 
         // Unity's default Plane mesh is 10 m × 10 m at localScale (1,1,1),
         // so we divide by 10 to convert world metres to scale units.
