@@ -82,6 +82,7 @@ public static class MazeSceneSetup
             rb.mass = 1f;
             rb.drag = 0.5f;
             rb.angularDrag = 0.5f;
+            rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
             rb.constraints = RigidbodyConstraints.None;
 
             // PlayerMovement
@@ -379,6 +380,13 @@ public static class MazeSceneSetup
         if (sceneFinish != null && victoryPanel != null)
         {
             sceneFinish.victoryPanel = victoryPanel;
+        }
+
+        if (spawner != null)
+        {
+            spawner.coinPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Coin.prefab");
+            spawner.trapPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Trap.prefab");
+            spawner.finishZone = sceneFinish != null ? sceneFinish.transform : null;
         }
 
         // ── 13. Mark scene dirty ────────────────────────────────────────────

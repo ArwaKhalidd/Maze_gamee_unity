@@ -4,8 +4,9 @@ using UnityEngine;
 
 /// <summary>
 /// Wrapper around MazeGeneratorBehaviour.
-/// Triggers Generate() on Start, then places the player at the first opening cell.
-/// Assign all three references in the Inspector (or let GameBootstrap do it at runtime).
+/// Triggers Generate() on Start, adds colliders to maze walls,
+/// places the player at the start cell, moves FinishZone to the exit,
+/// and spawns collectible coins and traps inside the maze.
 /// </summary>
 public class MazeSpawner : MonoBehaviour
 {
@@ -18,6 +19,18 @@ public class MazeSpawner : MonoBehaviour
 
     [Tooltip("Optional flat floor plane. Will be resized to fit the maze.")]
     public Transform floor;
+
+    [Tooltip("Optional FinishZone Transform. Will be moved to the exit cell after generation.")]
+    public Transform finishZone;
+
+    [Header("Coins & Traps")]
+    public GameObject coinPrefab;
+    public GameObject trapPrefab;
+    public int coinCount = 10;
+    public int trapCount = 5;
+    public float coinHeight = 0.5f;
+    public float trapHeight = 0.2f;
+    public float finishHeight = 0.75f;
 
     [Header("Settings")]
     [Tooltip("Generate and spawn automatically when the scene starts.")]
@@ -34,6 +47,11 @@ public class MazeSpawner : MonoBehaviour
     /// <summary>Grid-cell position of the player's spawn point.</summary>
     public Vector2Int StartCell { get; private set; }
 
+    /// <summary>Grid-cell position of the finish zone.</summary>
+    public Vector2Int FinishCell { get; private set; }
+
+    private GameObject spawnedItemsRoot;
+
     // ── Unity lifecycle ──────────────────────────────────────────────────────
 
     void Start()
@@ -45,15 +63,12 @@ public class MazeSpawner : MonoBehaviour
     // ── Core logic ───────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Generate the maze and move the player to its first opening.
-    /// Safe to call from other scripts at runtime.
+    /// Generate the maze, add wall colliders, and spawn player, finish, coins, and traps.
     /// </summary>
     public void GenerateMazeAndSpawnPlayer()
     {
         if (mazeGenerator == null)
-        {
             mazeGenerator = GetComponent<MazeGeneratorBehaviour>();
-        }
 
         if (mazeGenerator == null)
         {
@@ -74,15 +89,24 @@ public class MazeSpawner : MonoBehaviour
             return;
         }
 
-        // --- 2. Fit floor (optional) --------------------------------------
+        // --- 2. Add BoxColliders to generated wall pieces -----------------
+        EnsureWallColliders();
+
+        // --- 3. Fit floor (optional) --------------------------------------
         FitFloorToMaze(grid);
 
-        // --- 3. Spawn player ----------------------------------------------
+        // --- 4. Spawn player & finish -------------------------------------
         StartCell = PickStartCell(grid);
+        FinishCell = PickFinishCell(grid, StartCell);
+
         MovePlayerToCell(StartCell);
+        MoveFinishToCell(FinishCell);
+
+        // --- 5. Spawn coins & traps ---------------------------------------
+        SpawnCoinsAndTraps(grid);
 
         Debug.Log($"[MazeSpawner] Maze {grid.Width}x{grid.Height} generated. " +
-                  $"Player spawned at cell ({StartCell.x},{StartCell.y}).");
+                  $"Start=({StartCell.x},{StartCell.y}), Finish=({FinishCell.x},{FinishCell.y}).");
     }
 
     /// <summary>
@@ -91,17 +115,26 @@ public class MazeSpawner : MonoBehaviour
     public Vector3 CellToWorld(int x, int y, float yOffset = 0f)
     {
         float cs = mazeGenerator.Parameters.CellSize;
-        // Cell centre in the generator's local space
         Vector3 local = new Vector3(x * cs + cs * 0.5f, yOffset, y * cs + cs * 0.5f);
         return mazeGenerator.transform.TransformPoint(local);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    /// <summary>
-    /// Pick the first maze opening (exit/entrance cell on the border) as spawn.
-    /// Falls back to (0,0) if no openings are found.
-    /// </summary>
+    void EnsureWallColliders()
+    {
+        Transform buildRoot = mazeGenerator.transform.Find("MazeBuild");
+        if (buildRoot == null) return;
+
+        foreach (MeshRenderer mr in buildRoot.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            if (mr.GetComponent<Collider>() == null)
+            {
+                mr.gameObject.AddComponent<BoxCollider>();
+            }
+        }
+    }
+
     Vector2Int PickStartCell(MazeGrid grid)
     {
         List<Vector2Int> openings = MazeOpeningFinder.FindOpenings(grid);
@@ -112,6 +145,33 @@ public class MazeSpawner : MonoBehaviour
         return first ?? Vector2Int.zero;
     }
 
+    Vector2Int PickFinishCell(MazeGrid grid, Vector2Int start)
+    {
+        List<Vector2Int> openings = MazeOpeningFinder.FindOpenings(grid);
+        if (openings != null && openings.Count > 1)
+        {
+            for (int i = openings.Count - 1; i >= 0; i--)
+            {
+                if (openings[i] != start)
+                    return openings[i];
+            }
+        }
+
+        // Fallback: pick the active cell farthest from StartCell
+        Vector2Int best = start;
+        int bestDist = -1;
+        foreach (MazeCell cell in grid.ActiveCells())
+        {
+            int dist = Mathf.Abs(cell.X - start.x) + Mathf.Abs(cell.Y - start.y);
+            if (dist > bestDist)
+            {
+                bestDist = dist;
+                best = new Vector2Int(cell.X, cell.Y);
+            }
+        }
+        return best;
+    }
+
     void MovePlayerToCell(Vector2Int cell)
     {
         if (player == null)
@@ -120,7 +180,6 @@ public class MazeSpawner : MonoBehaviour
             return;
         }
 
-        // Zero out physics state before teleporting
         Rigidbody rb = player.GetComponent<Rigidbody>();
         if (rb != null)
         {
@@ -129,6 +188,62 @@ public class MazeSpawner : MonoBehaviour
         }
 
         player.position = CellToWorld(cell.x, cell.y, playerSpawnHeight);
+    }
+
+    void MoveFinishToCell(Vector2Int cell)
+    {
+        if (finishZone == null) return;
+        finishZone.position = CellToWorld(cell.x, cell.y, finishHeight);
+    }
+
+    void SpawnCoinsAndTraps(MazeGrid grid)
+    {
+        if (spawnedItemsRoot != null)
+            Destroy(spawnedItemsRoot);
+
+        spawnedItemsRoot = new GameObject("SpawnedItems");
+
+        // Collect all valid cells except Start and Finish
+        List<Vector2Int> availableCells = new List<Vector2Int>();
+        foreach (MazeCell cell in grid.ActiveCells())
+        {
+            Vector2Int pos = new Vector2Int(cell.X, cell.Y);
+            if (pos != StartCell && pos != FinishCell)
+                availableCells.Add(pos);
+        }
+
+        // Shuffle cells
+        for (int i = 0; i < availableCells.Count; i++)
+        {
+            int randIndex = Random.Range(i, availableCells.Count);
+            Vector2Int temp = availableCells[i];
+            availableCells[i] = availableCells[randIndex];
+            availableCells[randIndex] = temp;
+        }
+
+        int index = 0;
+
+        // Spawn coins
+        if (coinPrefab != null)
+        {
+            for (int i = 0; i < coinCount && index < availableCells.Count; i++, index++)
+            {
+                Vector2Int cell = availableCells[index];
+                Vector3 pos = CellToWorld(cell.x, cell.y, coinHeight);
+                Instantiate(coinPrefab, pos, coinPrefab.transform.rotation, spawnedItemsRoot.transform);
+            }
+        }
+
+        // Spawn traps
+        if (trapPrefab != null)
+        {
+            for (int i = 0; i < trapCount && index < availableCells.Count; i++, index++)
+            {
+                Vector2Int cell = availableCells[index];
+                Vector3 pos = CellToWorld(cell.x, cell.y, trapHeight);
+                Instantiate(trapPrefab, pos, trapPrefab.transform.rotation, spawnedItemsRoot.transform);
+            }
+        }
     }
 
     void FitFloorToMaze(MazeGrid grid)
@@ -141,7 +256,6 @@ public class MazeSpawner : MonoBehaviour
         float worldW = grid.Width  * cs + wt;
         float worldD = grid.Height * cs + wt;
 
-        // Centre of the maze in generator-local space, slightly below floor level
         Vector3 localCentre = new Vector3(grid.Width * cs * 0.5f, -0.5f, grid.Height * cs * 0.5f);
         floor.position   = mazeGenerator.transform.TransformPoint(localCentre);
         floor.localScale = new Vector3(worldW, 1f, worldD);
