@@ -99,6 +99,7 @@ public static class MazeSceneSetup
         }
         else
         {
+            playerGO.tag = "Player";
             // Ensure required components exist even on a pre-existing player
             if (playerGO.GetComponent<Rigidbody>() == null)
                 playerGO.AddComponent<Rigidbody>();

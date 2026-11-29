@@ -52,6 +52,11 @@ public class MazeSpawner : MonoBehaviour
     {
         if (mazeGenerator == null)
         {
+            mazeGenerator = GetComponent<MazeGeneratorBehaviour>();
+        }
+
+        if (mazeGenerator == null)
+        {
             Debug.LogError("[MazeSpawner] MazeGeneratorBehaviour reference is missing!", this);
             return;
         }
