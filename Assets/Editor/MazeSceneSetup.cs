@@ -213,7 +213,35 @@ public static class MazeSceneSetup
             Object.DestroyImmediate(coinTemp);
         }
 
-        // ── 9. Mark scene dirty ─────────────────────────────────────────────
+        // ── 9. Trap Prefab ──────────────────────────────────────────────────
+        string trapPrefabPath = "Assets/Prefabs/Trap.prefab";
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(trapPrefabPath) == null)
+        {
+            GameObject trapTemp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            trapTemp.name = "Trap";
+            trapTemp.transform.localScale = new Vector3(0.8f, 0.3f, 0.8f);
+
+            Collider trapCol = trapTemp.GetComponent<Collider>();
+            if (trapCol != null)
+            {
+                trapCol.isTrigger = true;
+            }
+
+            Renderer trapRenderer = trapTemp.GetComponent<Renderer>();
+            if (trapRenderer != null)
+            {
+                Material tmat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                tmat.color = new Color(0.85f, 0.15f, 0.15f);
+                AssetDatabase.CreateAsset(tmat, "Assets/TrapMat.mat");
+                trapRenderer.sharedMaterial = tmat;
+            }
+
+            trapTemp.AddComponent<Trap>();
+            PrefabUtility.SaveAsPrefabAsset(trapTemp, trapPrefabPath);
+            Object.DestroyImmediate(trapTemp);
+        }
+
+        // ── 10. Mark scene dirty ────────────────────────────────────────────
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         AssetDatabase.SaveAssets();
 
