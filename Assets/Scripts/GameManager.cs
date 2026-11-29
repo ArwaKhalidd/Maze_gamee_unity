@@ -1,8 +1,9 @@
+using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Controls the overall game state: Playing, Win, Lose.
+/// Controls the overall game state: Playing, Win, Lose, and player score.
 /// Attach this to a single empty GameObject called "GameManager" in the scene.
 /// </summary>
 public class GameManager : MonoBehaviour
@@ -19,6 +20,10 @@ public class GameManager : MonoBehaviour
     }
 
     public GameState CurrentState { get; private set; }
+
+    // ── Score ────────────────────────────────────────────────────────────────
+    public int Score { get; private set; }
+    public event Action<int> OnScoreChanged;
 
     // ── Unity lifecycle ──────────────────────────────────────────────────────
 
@@ -40,12 +45,24 @@ public class GameManager : MonoBehaviour
 
     // ── Public API ───────────────────────────────────────────────────────────
 
-    /// <summary>Sets state to Playing and unfreezes time.</summary>
+    /// <summary>Sets state to Playing, resets score, and unfreezes time.</summary>
     public void StartGame()
     {
         CurrentState = GameState.Playing;
+        Score = 0;
+        OnScoreChanged?.Invoke(Score);
         Time.timeScale = 1f;
         Debug.Log("[GameManager] Game started.");
+    }
+
+    /// <summary>Increases the score and notifies UI listeners.</summary>
+    public void AddScore(int amount)
+    {
+        if (CurrentState != GameState.Playing) return;
+
+        Score += amount;
+        OnScoreChanged?.Invoke(Score);
+        Debug.Log($"[GameManager] Score: {Score}");
     }
 
     /// <summary>Call this when the player reaches the finish zone.</summary>

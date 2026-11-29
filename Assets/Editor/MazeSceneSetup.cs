@@ -1,9 +1,11 @@
 #if UNITY_EDITOR
 using MazeGenerator;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 /// <summary>
 /// One-click scene bootstrap: "Maze Game > Setup Sample Scene".
@@ -68,6 +70,7 @@ public static class MazeSceneSetup
         {
             playerGO = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             playerGO.name = "Player";
+            playerGO.tag = "Player";
             playerGO.transform.localScale = Vector3.one * 0.5f;
             playerGO.transform.position = new Vector3(0f, 1f, 0f);
             Undo.RegisterCreatedObjectUndo(playerGO, "Create Player");
@@ -132,7 +135,85 @@ public static class MazeSceneSetup
         follow.smoothSpeed = 8f;
         follow.lookAtTarget = true;
 
-        // ── 6. Mark scene dirty ─────────────────────────────────────────────
+        // ── 6. GameManager ──────────────────────────────────────────────────
+        GameManager gm = Object.FindObjectOfType<GameManager>();
+        if (gm == null)
+        {
+            GameObject gmGO = new GameObject("GameManager");
+            gm = gmGO.AddComponent<GameManager>();
+            Undo.RegisterCreatedObjectUndo(gmGO, "Create GameManager");
+        }
+
+        // ── 7. Score UI Canvas ──────────────────────────────────────────────
+        ScoreUI scoreUI = Object.FindObjectOfType<ScoreUI>();
+        if (scoreUI == null)
+        {
+            Canvas canvas = Object.FindObjectOfType<Canvas>();
+            if (canvas == null)
+            {
+                GameObject canvasGO = new GameObject("HUDCanvas");
+                canvas = canvasGO.AddComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvasGO.AddComponent<CanvasScaler>();
+                canvasGO.AddComponent<GraphicRaycaster>();
+                Undo.RegisterCreatedObjectUndo(canvasGO, "Create HUDCanvas");
+            }
+
+            GameObject scoreGO = new GameObject("ScoreText");
+            scoreGO.transform.SetParent(canvas.transform, false);
+
+            RectTransform rect = scoreGO.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(20f, -20f);
+            rect.sizeDelta = new Vector2(250f, 50f);
+
+            TextMeshProUGUI tmp = scoreGO.AddComponent<TextMeshProUGUI>();
+            tmp.text = "Score: 0";
+            tmp.fontSize = 32f;
+            tmp.color = Color.white;
+
+            scoreUI = scoreGO.AddComponent<ScoreUI>();
+            scoreUI.scoreText = tmp;
+            Undo.RegisterCreatedObjectUndo(scoreGO, "Create ScoreText");
+        }
+
+        // ── 8. Coin Prefab ──────────────────────────────────────────────────
+        if (!AssetDatabase.IsValidFolder("Assets/Prefabs"))
+        {
+            AssetDatabase.CreateFolder("Assets", "Prefabs");
+        }
+
+        string coinPrefabPath = "Assets/Prefabs/Coin.prefab";
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(coinPrefabPath) == null)
+        {
+            GameObject coinTemp = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            coinTemp.name = "Coin";
+            coinTemp.transform.localScale = new Vector3(0.5f, 0.08f, 0.5f);
+            coinTemp.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+
+            Collider col = coinTemp.GetComponent<Collider>();
+            if (col != null)
+            {
+                col.isTrigger = true;
+            }
+
+            Renderer coinRenderer = coinTemp.GetComponent<Renderer>();
+            if (coinRenderer != null)
+            {
+                Material cmat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                cmat.color = new Color(1f, 0.84f, 0f);
+                AssetDatabase.CreateAsset(cmat, "Assets/CoinMat.mat");
+                coinRenderer.sharedMaterial = cmat;
+            }
+
+            coinTemp.AddComponent<Coin>();
+            PrefabUtility.SaveAsPrefabAsset(coinTemp, coinPrefabPath);
+            Object.DestroyImmediate(coinTemp);
+        }
+
+        // ── 9. Mark scene dirty ─────────────────────────────────────────────
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         AssetDatabase.SaveAssets();
 
