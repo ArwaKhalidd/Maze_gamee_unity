@@ -210,6 +210,27 @@ public static class MazeSceneSetup
             }
         }
 
+        // ── 7c. UIManager on HUDCanvas ──────────────────────────────────────
+        Canvas hudRoot = Object.FindObjectOfType<Canvas>();
+        if (hudRoot != null)
+        {
+            UIManager uiManager = hudRoot.GetComponent<UIManager>();
+            if (uiManager == null)
+            {
+                uiManager = hudRoot.gameObject.AddComponent<UIManager>();
+            }
+
+            if (scoreUI != null)
+            {
+                uiManager.scoreText = scoreUI.scoreText;
+            }
+            if (timer != null)
+            {
+                uiManager.timer = timer;
+                uiManager.timerText = timer.timerText;
+            }
+        }
+
         // ── 8. Coin Prefab ──────────────────────────────────────────────────
         if (!AssetDatabase.IsValidFolder("Assets/Prefabs"))
         {
