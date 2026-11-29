@@ -2,8 +2,10 @@
 using MazeGenerator;
 using TMPro;
 using UnityEditor;
+using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -241,7 +243,76 @@ public static class MazeSceneSetup
             Object.DestroyImmediate(trapTemp);
         }
 
-        // ── 10. Mark scene dirty ────────────────────────────────────────────
+        // ── 10. EventSystem (needed for UI buttons) ─────────────────────────
+        if (Object.FindObjectOfType<EventSystem>() == null)
+        {
+            GameObject esGO = new GameObject("EventSystem");
+            esGO.AddComponent<EventSystem>();
+            esGO.AddComponent<StandaloneInputModule>();
+            Undo.RegisterCreatedObjectUndo(esGO, "Create EventSystem");
+        }
+
+        // ── 11. Victory UI Panel ────────────────────────────────────────────
+        Canvas hudCanvas = Object.FindObjectOfType<Canvas>();
+        GameObject victoryPanel = null;
+        if (hudCanvas != null)
+        {
+            Transform existingVictory = hudCanvas.transform.Find("VictoryPanel");
+            if (existingVictory != null)
+            {
+                victoryPanel = existingVictory.gameObject;
+            }
+            else
+            {
+                victoryPanel = CreateVictoryPanel(hudCanvas.transform, gm);
+            }
+        }
+
+        // ── 12. FinishZone Prefab & Scene Instance ──────────────────────────
+        string finishPrefabPath = "Assets/Prefabs/FinishZone.prefab";
+        GameObject finishPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(finishPrefabPath);
+        if (finishPrefab == null)
+        {
+            GameObject finishTemp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            finishTemp.name = "FinishZone";
+            finishTemp.transform.localScale = new Vector3(1.5f, 1.5f, 1.5f);
+
+            Collider finishCol = finishTemp.GetComponent<Collider>();
+            if (finishCol != null)
+            {
+                finishCol.isTrigger = true;
+            }
+
+            Renderer finishRenderer = finishTemp.GetComponent<Renderer>();
+            if (finishRenderer != null)
+            {
+                Material fmat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                fmat.color = new Color(0.1f, 0.85f, 0.25f);
+                AssetDatabase.CreateAsset(fmat, "Assets/FinishZoneMat.mat");
+                finishRenderer.sharedMaterial = fmat;
+            }
+
+            finishTemp.AddComponent<FinishZone>();
+            finishPrefab = PrefabUtility.SaveAsPrefabAsset(finishTemp, finishPrefabPath);
+            Object.DestroyImmediate(finishTemp);
+        }
+
+        FinishZone sceneFinish = Object.FindObjectOfType<FinishZone>();
+        if (sceneFinish == null && finishPrefab != null)
+        {
+            GameObject finishGO = (GameObject)PrefabUtility.InstantiatePrefab(finishPrefab);
+            finishGO.name = "FinishZone";
+            finishGO.transform.position = new Vector3(0f, 0.75f, 4f);
+            Undo.RegisterCreatedObjectUndo(finishGO, "Create FinishZone");
+            sceneFinish = finishGO.GetComponent<FinishZone>();
+        }
+
+        if (sceneFinish != null && victoryPanel != null)
+        {
+            sceneFinish.victoryPanel = victoryPanel;
+        }
+
+        // ── 13. Mark scene dirty ────────────────────────────────────────────
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         AssetDatabase.SaveAssets();
 
@@ -255,6 +326,77 @@ public static class MazeSceneSetup
             "• CameraFollow   → smooth camera on player\n\n" +
             "Press Save (Ctrl+S) then Play.",
             "OK");
+    }
+
+    static GameObject CreateVictoryPanel(Transform canvasTransform, GameManager gm)
+    {
+        GameObject panelGO = new GameObject("VictoryPanel");
+        panelGO.transform.SetParent(canvasTransform, false);
+
+        RectTransform panelRect = panelGO.AddComponent<RectTransform>();
+        panelRect.anchorMin = Vector2.zero;
+        panelRect.anchorMax = Vector2.one;
+        panelRect.offsetMin = Vector2.zero;
+        panelRect.offsetMax = Vector2.zero;
+
+        Image panelBg = panelGO.AddComponent<Image>();
+        panelBg.color = new Color(0f, 0f, 0f, 0.7f);
+
+        GameObject titleGO = new GameObject("VictoryTitle");
+        titleGO.transform.SetParent(panelGO.transform, false);
+        RectTransform titleRect = titleGO.AddComponent<RectTransform>();
+        titleRect.anchoredPosition = new Vector2(0f, 80f);
+        titleRect.sizeDelta = new Vector2(400f, 80f);
+
+        TextMeshProUGUI titleTMP = titleGO.AddComponent<TextMeshProUGUI>();
+        titleTMP.text = "Victory!";
+        titleTMP.fontSize = 48f;
+        titleTMP.alignment = TextAlignmentOptions.Center;
+        titleTMP.color = Color.white;
+
+        Button restartBtn = CreateUIButton("RestartButton", "Restart", panelGO.transform, new Vector2(0f, -10f));
+        Button menuBtn = CreateUIButton("MainMenuButton", "Main Menu", panelGO.transform, new Vector2(0f, -80f));
+
+        if (gm != null)
+        {
+            UnityEventTools.AddPersistentListener(restartBtn.onClick, gm.RestartGame);
+            UnityEventTools.AddPersistentListener(menuBtn.onClick, gm.LoadMainMenu);
+        }
+
+        panelGO.SetActive(false);
+        Undo.RegisterCreatedObjectUndo(panelGO, "Create VictoryPanel");
+        return panelGO;
+    }
+
+    static Button CreateUIButton(string name, string label, Transform parent, Vector2 anchoredPos)
+    {
+        GameObject btnGO = new GameObject(name);
+        btnGO.transform.SetParent(parent, false);
+
+        RectTransform btnRect = btnGO.AddComponent<RectTransform>();
+        btnRect.anchoredPosition = anchoredPos;
+        btnRect.sizeDelta = new Vector2(220f, 50f);
+
+        Image btnImage = btnGO.AddComponent<Image>();
+        btnImage.color = new Color(0.2f, 0.55f, 0.9f, 1f);
+
+        Button btn = btnGO.AddComponent<Button>();
+
+        GameObject textGO = new GameObject("Text");
+        textGO.transform.SetParent(btnGO.transform, false);
+        RectTransform textRect = textGO.AddComponent<RectTransform>();
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = Vector2.zero;
+        textRect.offsetMax = Vector2.zero;
+
+        TextMeshProUGUI tmp = textGO.AddComponent<TextMeshProUGUI>();
+        tmp.text = label;
+        tmp.fontSize = 24f;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.color = Color.white;
+
+        return btn;
     }
 }
 #endif

@@ -25,6 +25,10 @@ public class GameManager : MonoBehaviour
     public int Score { get; private set; }
     public event Action<int> OnScoreChanged;
 
+    [Header("Scenes")]
+    [Tooltip("Name of the Main Menu scene added to Build Settings.")]
+    public string mainMenuSceneName = "MainMenu";
+
     // ── Unity lifecycle ──────────────────────────────────────────────────────
 
     void Awake()
@@ -90,6 +94,21 @@ public class GameManager : MonoBehaviour
     {
         Time.timeScale = 1f;         // always restore time before loading
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    /// <summary>Load the Main Menu scene if it is in Build Settings.</summary>
+    public void LoadMainMenu()
+    {
+        Time.timeScale = 1f;
+
+        if (Application.CanStreamedLevelBeLoaded(mainMenuSceneName))
+        {
+            SceneManager.LoadScene(mainMenuSceneName);
+        }
+        else
+        {
+            Debug.LogWarning($"[GameManager] Main Menu scene '{mainMenuSceneName}' is not in Build Settings yet.");
+        }
     }
 
     // ── Convenience helpers ──────────────────────────────────────────────────
