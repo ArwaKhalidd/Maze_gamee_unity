@@ -448,5 +448,59 @@ public static class MazeSceneSetup
 
         return btn;
     }
+
+    [MenuItem("Maze Game/Create Main Menu Scene")]
+    public static void CreateMainMenuScene()
+    {
+        Scene menuScene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+
+        GameObject esGO = new GameObject("EventSystem");
+        esGO.AddComponent<EventSystem>();
+        esGO.AddComponent<StandaloneInputModule>();
+
+        GameObject canvasGO = new GameObject("MainMenuCanvas");
+        Canvas canvas = canvasGO.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvasGO.AddComponent<CanvasScaler>();
+        canvasGO.AddComponent<GraphicRaycaster>();
+
+        MainMenu menu = canvasGO.AddComponent<MainMenu>();
+        menu.gameSceneName = "SampleScene";
+
+        GameObject titleGO = new GameObject("TitleText");
+        titleGO.transform.SetParent(canvasGO.transform, false);
+        RectTransform titleRect = titleGO.AddComponent<RectTransform>();
+        titleRect.anchoredPosition = new Vector2(0f, 100f);
+        titleRect.sizeDelta = new Vector2(400f, 80f);
+
+        TextMeshProUGUI titleTMP = titleGO.AddComponent<TextMeshProUGUI>();
+        titleTMP.text = "3D Maze";
+        titleTMP.fontSize = 56f;
+        titleTMP.alignment = TextAlignmentOptions.Center;
+        titleTMP.color = Color.white;
+
+        Button playBtn = CreateUIButton("PlayButton", "Play", canvasGO.transform, new Vector2(0f, 0f));
+        Button exitBtn = CreateUIButton("ExitButton", "Exit", canvasGO.transform, new Vector2(0f, -70f));
+
+        UnityEventTools.AddPersistentListener(playBtn.onClick, menu.PlayGame);
+        UnityEventTools.AddPersistentListener(exitBtn.onClick, menu.ExitGame);
+
+        string menuScenePath = "Assets/Scenes/MainMenu.unity";
+        EditorSceneManager.SaveScene(menuScene, menuScenePath);
+
+        EditorBuildSettings.scenes = new[]
+        {
+            new EditorBuildSettingsScene(menuScenePath, true),
+            new EditorBuildSettingsScene("Assets/Scenes/SampleScene.unity", true)
+        };
+
+        AssetDatabase.SaveAssets();
+        Debug.Log("[MazeSceneSetup] Created MainMenu scene and updated Build Settings.");
+        EditorUtility.DisplayDialog(
+            "Main Menu Ready",
+            "Created Assets/Scenes/MainMenu.unity with Play and Exit buttons,\n" +
+            "and added MainMenu + SampleScene to Build Settings.",
+            "OK");
+    }
 }
 #endif
