@@ -49,6 +49,9 @@ public class GameManager : MonoBehaviour
 
     void Start()
     {
+        if (SceneManager.GetActiveScene().name == "MainMenu" || FindObjectOfType<MainMenu>() != null)
+            return;
+
         StartGame();
     }
 

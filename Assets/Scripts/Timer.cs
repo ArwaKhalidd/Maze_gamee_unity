@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Simple game timer that starts automatically and stops on victory (or game over).
@@ -21,6 +22,12 @@ public class Timer : MonoBehaviour
 
     void Start()
     {
+        if (SceneManager.GetActiveScene().name == "MainMenu" || FindObjectOfType<MainMenu>() != null)
+        {
+            IsRunning = false;
+            return;
+        }
+
         ResetTimer();
 
         // Wait until the cinematic camera intro finishes before starting the timer.
