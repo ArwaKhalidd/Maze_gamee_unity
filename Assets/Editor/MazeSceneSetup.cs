@@ -682,37 +682,45 @@ public static class MazeSceneSetup
         panelRect.anchorMax       = new Vector2(0.5f, 0.5f);
         panelRect.pivot           = new Vector2(0.5f, 0.5f);
         panelRect.anchoredPosition = Vector2.zero;
-        panelRect.sizeDelta       = new Vector2(400f, 300f);
+        panelRect.sizeDelta       = new Vector2(420f, 340f);
 
         Image bg = panelGO.AddComponent<Image>();
-        bg.color = new Color(0f, 0f, 0f, 0.8f);
+        bg.color = new Color(0f, 0f, 0f, 0.88f);
 
-        // Title
+        // Title: Game Over
         GameObject titleGO = new GameObject("LoseTitle");
         titleGO.transform.SetParent(panelGO.transform, false);
         RectTransform titleRect = titleGO.AddComponent<RectTransform>();
-        titleRect.anchoredPosition = new Vector2(0f, 100f);
-        titleRect.sizeDelta        = new Vector2(380f, 80f);
+        titleRect.anchoredPosition = new Vector2(0f, 110f);
+        titleRect.sizeDelta        = new Vector2(380f, 60f);
         TextMeshProUGUI titleTMP = titleGO.AddComponent<TextMeshProUGUI>();
-        titleTMP.text      = "You Lose!";
-        titleTMP.fontSize  = 52f;
+        titleTMP.text      = "Game Over";
+        titleTMP.fontSize  = 50f;
+        titleTMP.fontStyle = FontStyles.Bold;
         titleTMP.alignment = TextAlignmentOptions.Center;
-        titleTMP.color     = new Color(1f, 0.3f, 0.3f);
+        titleTMP.color     = new Color(1f, 0.25f, 0.25f);
 
-        // Subtitle
-        GameObject subGO = new GameObject("LoseSubtitle");
-        subGO.transform.SetParent(panelGO.transform, false);
-        RectTransform subRect = subGO.AddComponent<RectTransform>();
-        subRect.anchoredPosition = new Vector2(0f, 40f);
-        subRect.sizeDelta        = new Vector2(380f, 50f);
-        TextMeshProUGUI subTMP = subGO.AddComponent<TextMeshProUGUI>();
-        subTMP.text      = "Restarting...";
-        subTMP.fontSize  = 28f;
-        subTMP.alignment = TextAlignmentOptions.Center;
-        subTMP.color     = new Color(0.8f, 0.8f, 0.8f);
+        // Score of Coins
+        GameObject scoreGO = new GameObject("ScoreText");
+        scoreGO.transform.SetParent(panelGO.transform, false);
+        RectTransform scoreRect = scoreGO.AddComponent<RectTransform>();
+        scoreRect.anchoredPosition = new Vector2(0f, 50f);
+        scoreRect.sizeDelta        = new Vector2(380f, 45f);
+        TextMeshProUGUI scoreTMP = scoreGO.AddComponent<TextMeshProUGUI>();
+        scoreTMP.text      = "Coins: 0";
+        scoreTMP.fontSize  = 30f;
+        scoreTMP.alignment = TextAlignmentOptions.Center;
+        scoreTMP.color     = new Color(1f, 0.85f, 0.1f);
 
-        Button restartBtn = CreateUIButton("RestartButton", "Try Again", panelGO.transform, new Vector2(0f, -30f));
-        Button menuBtn    = CreateUIButton("MainMenuButton", "Main Menu", panelGO.transform, new Vector2(0f, -100f));
+        // Buttons
+        Button restartBtn = CreateUIButton("RestartButton", "Restart", panelGO.transform, new Vector2(0f, -20f));
+        Button menuBtn    = CreateUIButton("MainMenuButton", "Main Menu", panelGO.transform, new Vector2(0f, -85f));
+
+        GameOverUI gameOverUI = panelGO.AddComponent<GameOverUI>();
+        gameOverUI.titleText = titleTMP;
+        gameOverUI.scoreText = scoreTMP;
+        gameOverUI.restartButton = restartBtn;
+        gameOverUI.mainMenuButton = menuBtn;
 
         if (gm != null)
         {

@@ -163,34 +163,55 @@ public class AudioManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Low descending buzz — E3 → C3, with gritty overtones.
+    /// Dramatic retro game over sound: descending 8-bit / arcade sound with impactful thud.
+    /// Drops through notes (F3 -> D3 -> B2 -> G#2) followed by a low rumble.
     /// </summary>
     static AudioClip GenerateLoseSound()
     {
         int sampleRate = 44100;
-        float duration = 0.6f;
+        float duration = 1.0f;
         int sampleCount = Mathf.CeilToInt(sampleRate * duration);
         float[] data = new float[sampleCount];
 
-        float freq1 = 165f;  // E3
-        float freq2 = 131f;  // C3
+        float[] pitches = { 174.61f, 146.83f, 123.47f, 103.83f }; // F3, D3, B2, G#2
+        float stepLen = 0.16f;
 
         for (int i = 0; i < sampleCount; i++)
         {
             float t = (float)i / sampleRate;
-            float blend = t / duration;
-            float freq = Mathf.Lerp(freq1, freq2, blend);
+            float sample = 0f;
 
-            // Harsh square-ish wave using odd harmonics
-            float sample = Mathf.Sin(2f * Mathf.PI * freq * t) * 0.35f;
-            sample += Mathf.Sin(2f * Mathf.PI * freq * 3f * t) * 0.15f;
-            sample += Mathf.Sin(2f * Mathf.PI * freq * 5f * t) * 0.08f;
+            if (t < stepLen * pitches.Length)
+            {
+                int stepIndex = Mathf.Min((int)(t / stepLen), pitches.Length - 1);
+                float stepT = t - stepIndex * stepLen;
+                float freq = pitches[stepIndex] * (1f - (stepT / stepLen) * 0.15f); // subtle slide down per step
 
-            float fadeIn = Mathf.Clamp01(t / 0.01f);
-            float fadeOut = Mathf.Clamp01((duration - t) / 0.2f);
-            sample *= fadeIn * fadeOut * 0.7f;
+                // Punchy square/sawtooth mix
+                sample = Mathf.Sin(2f * Mathf.PI * freq * t) * 0.45f;
+                sample += Mathf.Sin(2f * Mathf.PI * freq * 3f * t) * 0.2f;
+                sample += ((t * freq % 1f) > 0.5f ? 0.2f : -0.2f); // square punch
 
-            data[i] = sample;
+                float stepFadeIn = Mathf.Clamp01(stepT / 0.005f);
+                float stepFadeOut = Mathf.Clamp01((stepLen - stepT) / 0.03f);
+                sample *= stepFadeIn * stepFadeOut;
+            }
+            else
+            {
+                // Final low explosion / hit thud at the end
+                float hitT = t - stepLen * pitches.Length;
+                float hitDuration = duration - stepLen * pitches.Length;
+                float lowFreq = Mathf.Lerp(80f, 40f, hitT / hitDuration);
+                sample = Mathf.Sin(2f * Mathf.PI * lowFreq * hitT) * 0.5f;
+
+                // Add slight noise
+                sample += (Random.value * 2f - 1f) * 0.15f * Mathf.Clamp01(1f - hitT / 0.2f);
+
+                float fade = Mathf.Clamp01(1f - hitT / hitDuration);
+                sample *= fade * fade;
+            }
+
+            data[i] = Mathf.Clamp(sample * 0.85f, -1f, 1f);
         }
 
         AudioClip clip = AudioClip.Create("LoseSound", sampleCount, 1, sampleRate, false);

@@ -17,9 +17,9 @@ public class Trap : MonoBehaviour
 
     [Header("Lose & Restart")]
     [Tooltip("Automatically restart the level after touching the trap.")]
-    public bool autoRestart = true;
+    public bool autoRestart = false;
 
-    [Tooltip("Delay in seconds (real time) before restarting.")]
+    [Tooltip("Delay in seconds (real time) before restarting if autoRestart is true.")]
     public float restartDelay = 2f;
 
     private bool triggered = false;
@@ -50,12 +50,24 @@ public class Trap : MonoBehaviour
         {
             triggered = true;
 
+            // Stop player movement
+            PlayerMovement movement = hitObject.GetComponent<PlayerMovement>();
+            if (movement != null) movement.enabled = false;
+
+            Rigidbody rb = hitObject.GetComponent<Rigidbody>();
+            if (rb != null)
+            {
+                rb.velocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+                rb.isKinematic = true;
+            }
+
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.LoseGame();
             }
 
-            // Show lose panel
+            // Show Game Over / Lose panel
             ShowLosePanel();
 
             if (autoRestart)
@@ -67,13 +79,26 @@ public class Trap : MonoBehaviour
 
     void ShowLosePanel()
     {
-        // Find LosePanel in any canvas
+        // 1. Try GameOverUI component directly
+        GameOverUI gameOverUI = FindObjectOfType<GameOverUI>(true);
+        if (gameOverUI != null)
+        {
+            gameOverUI.ShowGameOver();
+            return;
+        }
+
+        // 2. Fallback: Find LosePanel in any canvas
         foreach (Canvas canvas in FindObjectsOfType<Canvas>(true))
         {
             Transform lp = canvas.transform.Find("LosePanel");
             if (lp != null)
             {
                 lp.gameObject.SetActive(true);
+                GameOverUI ui = lp.GetComponent<GameOverUI>();
+                if (ui != null)
+                {
+                    ui.ShowGameOver();
+                }
                 return;
             }
         }
