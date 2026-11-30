@@ -97,10 +97,23 @@ public class MazeSpawner : MonoBehaviour
             p.CustomMaskTexture = null;
         }
 
+        // Assign unique 3D wall mesh & visual material model for this specific level
+        int levelNum = LevelManager.Instance != null ? LevelManager.Instance.currentLevel : 1;
+        GameObject levelWallPrefab = MazeWallThemeFactory.GetOrCreateWallForLevel(levelNum);
+        if (levelWallPrefab != null && mazeGenerator.Prefabs != null)
+        {
+            mazeGenerator.Prefabs.WallPrefab = levelWallPrefab;
+            mazeGenerator.Prefabs.WallPercent = 100;
+            mazeGenerator.Prefabs.SecondaryWallPrefab1 = null;
+            mazeGenerator.Prefabs.SecondaryWallPrefab2 = null;
+            mazeGenerator.Prefabs.SecondaryWall1Percent = 0;
+            mazeGenerator.Prefabs.SecondaryWall2Percent = 0;
+        }
+
         coinCount = config.coinCount;
         trapCount = config.trapCount;
 
-        Debug.Log($"[MazeSpawner] Loaded {config.levelName}: {config.width}x{config.height}, Shape={config.shape}, Coins={coinCount}, Traps={trapCount}");
+        Debug.Log($"[MazeSpawner] Loaded {config.levelName}: {config.width}x{config.height}, Shape={config.shape}, WallTheme={levelWallPrefab?.name}, Coins={coinCount}, Traps={trapCount}");
     }
 
     /// <summary>
