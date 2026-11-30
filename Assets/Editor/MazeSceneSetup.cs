@@ -140,6 +140,9 @@ public static class MazeSceneSetup
         follow.offset       = new Vector3(0f, 10f, -6f);
         follow.smoothSpeed  = 8f;
         follow.lookAtTarget = true;
+        follow.playIntro    = true;
+        follow.overviewDuration = 2.5f;
+        follow.transitionSpeed  = 1.5f;
 
         // ── 5. GameManager ───────────────────────────────────────────────────
         GameManager gm = Object.FindObjectOfType<GameManager>();
