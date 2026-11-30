@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Simple audio manager for Coin, Win, Lose sound effects and optional background music.
-/// Attach to an "AudioManager" GameObject and assign AudioClips in the Inspector.
+/// If no AudioClip is assigned, procedural sounds are generated automatically.
 /// </summary>
 public class AudioManager : MonoBehaviour
 {
@@ -12,7 +12,7 @@ public class AudioManager : MonoBehaviour
     public AudioSource sfxSource;
     public AudioSource musicSource;
 
-    [Header("Sound Effects")]
+    [Header("Sound Effects (leave empty for auto-generated sounds)")]
     public AudioClip coinClip;
     public AudioClip winClip;
     public AudioClip loseClip;
@@ -43,6 +43,11 @@ public class AudioManager : MonoBehaviour
             musicSource.playOnAwake = false;
             musicSource.volume = musicVolume;
         }
+
+        // Auto-generate sounds if none assigned
+        if (coinClip == null) coinClip = GenerateCoinSound();
+        if (winClip  == null) winClip  = GenerateWinSound();
+        if (loseClip == null) loseClip = GenerateLoseSound();
     }
 
     void Start()
@@ -76,5 +81,120 @@ public class AudioManager : MonoBehaviour
         {
             sfxSource.PlayOneShot(clip);
         }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    //  Procedural Sound Generation
+    // ═══════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Two-tone rising chime — classic arcade coin pickup.
+    /// B5 (987 Hz) → E6 (1319 Hz), bright and satisfying.
+    /// </summary>
+    static AudioClip GenerateCoinSound()
+    {
+        int sampleRate = 44100;
+        float duration = 0.25f;
+        int sampleCount = Mathf.CeilToInt(sampleRate * duration);
+        float[] data = new float[sampleCount];
+
+        float freq1 = 987f;   // B5
+        float freq2 = 1319f;  // E6
+        float switchTime = 0.1f;
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float freq = t < switchTime ? freq1 : freq2;
+
+            // Main sine + bright harmonic
+            float sample = Mathf.Sin(2f * Mathf.PI * freq * t) * 0.5f;
+            sample += Mathf.Sin(2f * Mathf.PI * freq * 2f * t) * 0.2f;
+            sample += Mathf.Sin(2f * Mathf.PI * freq * 3f * t) * 0.1f;
+
+            // Quick fade in and smooth fade out
+            float fadeIn = Mathf.Clamp01(t / 0.005f);
+            float fadeOut = Mathf.Clamp01((duration - t) / 0.08f);
+            sample *= fadeIn * fadeOut * 0.7f;
+
+            data[i] = sample;
+        }
+
+        AudioClip clip = AudioClip.Create("CoinSound", sampleCount, 1, sampleRate, false);
+        clip.SetData(data, 0);
+        return clip;
+    }
+
+    /// <summary>
+    /// Three-note rising fanfare — C5 → E5 → G5 with harmonics.
+    /// </summary>
+    static AudioClip GenerateWinSound()
+    {
+        int sampleRate = 44100;
+        float duration = 0.8f;
+        int sampleCount = Mathf.CeilToInt(sampleRate * duration);
+        float[] data = new float[sampleCount];
+
+        float[] freqs = { 523f, 659f, 784f }; // C5, E5, G5
+        float noteLen = duration / freqs.Length;
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            int noteIndex = Mathf.Min((int)(t / noteLen), freqs.Length - 1);
+            float freq = freqs[noteIndex];
+            float noteT = t - noteIndex * noteLen;
+
+            float sample = Mathf.Sin(2f * Mathf.PI * freq * t) * 0.4f;
+            sample += Mathf.Sin(2f * Mathf.PI * freq * 2f * t) * 0.15f;
+            sample += Mathf.Sin(2f * Mathf.PI * freq * 1.5f * t) * 0.1f;
+
+            float fadeIn = Mathf.Clamp01(noteT / 0.01f);
+            float fadeOut = Mathf.Clamp01((duration - t) / 0.15f);
+            float noteFade = Mathf.Clamp01((noteLen - noteT) / 0.05f);
+            sample *= fadeIn * fadeOut * noteFade * 0.7f;
+
+            data[i] = sample;
+        }
+
+        AudioClip clip = AudioClip.Create("WinSound", sampleCount, 1, sampleRate, false);
+        clip.SetData(data, 0);
+        return clip;
+    }
+
+    /// <summary>
+    /// Low descending buzz — E3 → C3, with gritty overtones.
+    /// </summary>
+    static AudioClip GenerateLoseSound()
+    {
+        int sampleRate = 44100;
+        float duration = 0.6f;
+        int sampleCount = Mathf.CeilToInt(sampleRate * duration);
+        float[] data = new float[sampleCount];
+
+        float freq1 = 165f;  // E3
+        float freq2 = 131f;  // C3
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float blend = t / duration;
+            float freq = Mathf.Lerp(freq1, freq2, blend);
+
+            // Harsh square-ish wave using odd harmonics
+            float sample = Mathf.Sin(2f * Mathf.PI * freq * t) * 0.35f;
+            sample += Mathf.Sin(2f * Mathf.PI * freq * 3f * t) * 0.15f;
+            sample += Mathf.Sin(2f * Mathf.PI * freq * 5f * t) * 0.08f;
+
+            float fadeIn = Mathf.Clamp01(t / 0.01f);
+            float fadeOut = Mathf.Clamp01((duration - t) / 0.2f);
+            sample *= fadeIn * fadeOut * 0.7f;
+
+            data[i] = sample;
+        }
+
+        AudioClip clip = AudioClip.Create("LoseSound", sampleCount, 1, sampleRate, false);
+        clip.SetData(data, 0);
+        return clip;
     }
 }

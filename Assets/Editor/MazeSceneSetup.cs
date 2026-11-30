@@ -266,6 +266,11 @@ public static class MazeSceneSetup
             pausePanel = CreatePausePanel(hudCanvas.transform, pauseMenu);
         pauseMenu.pausePanel = pausePanel;
 
+        // ── 10b. Lose Panel ──────────────────────────────────────────────────
+        Transform existingLP = hudCanvas.transform.Find("LosePanel");
+        if (existingLP == null)
+            CreateLosePanel(hudCanvas.transform, gm);
+
         // ── 11. Prefabs (always overwrite so settings are fresh) ─────────────
         EnsurePrefabsFolder();
 
@@ -665,6 +670,59 @@ public static class MazeSceneSetup
         tmp.color     = Color.white;
 
         return btn;
+    }
+
+    static GameObject CreateLosePanel(Transform parent, GameManager gm)
+    {
+        GameObject panelGO = new GameObject("LosePanel");
+        panelGO.transform.SetParent(parent, false);
+
+        RectTransform panelRect = panelGO.AddComponent<RectTransform>();
+        panelRect.anchorMin       = new Vector2(0.5f, 0.5f);
+        panelRect.anchorMax       = new Vector2(0.5f, 0.5f);
+        panelRect.pivot           = new Vector2(0.5f, 0.5f);
+        panelRect.anchoredPosition = Vector2.zero;
+        panelRect.sizeDelta       = new Vector2(400f, 300f);
+
+        Image bg = panelGO.AddComponent<Image>();
+        bg.color = new Color(0f, 0f, 0f, 0.8f);
+
+        // Title
+        GameObject titleGO = new GameObject("LoseTitle");
+        titleGO.transform.SetParent(panelGO.transform, false);
+        RectTransform titleRect = titleGO.AddComponent<RectTransform>();
+        titleRect.anchoredPosition = new Vector2(0f, 100f);
+        titleRect.sizeDelta        = new Vector2(380f, 80f);
+        TextMeshProUGUI titleTMP = titleGO.AddComponent<TextMeshProUGUI>();
+        titleTMP.text      = "You Lose!";
+        titleTMP.fontSize  = 52f;
+        titleTMP.alignment = TextAlignmentOptions.Center;
+        titleTMP.color     = new Color(1f, 0.3f, 0.3f);
+
+        // Subtitle
+        GameObject subGO = new GameObject("LoseSubtitle");
+        subGO.transform.SetParent(panelGO.transform, false);
+        RectTransform subRect = subGO.AddComponent<RectTransform>();
+        subRect.anchoredPosition = new Vector2(0f, 40f);
+        subRect.sizeDelta        = new Vector2(380f, 50f);
+        TextMeshProUGUI subTMP = subGO.AddComponent<TextMeshProUGUI>();
+        subTMP.text      = "Restarting...";
+        subTMP.fontSize  = 28f;
+        subTMP.alignment = TextAlignmentOptions.Center;
+        subTMP.color     = new Color(0.8f, 0.8f, 0.8f);
+
+        Button restartBtn = CreateUIButton("RestartButton", "Try Again", panelGO.transform, new Vector2(0f, -30f));
+        Button menuBtn    = CreateUIButton("MainMenuButton", "Main Menu", panelGO.transform, new Vector2(0f, -100f));
+
+        if (gm != null)
+        {
+            UnityEventTools.AddPersistentListener(restartBtn.onClick, gm.RestartGame);
+            UnityEventTools.AddPersistentListener(menuBtn.onClick,    gm.LoadMainMenu);
+        }
+
+        panelGO.SetActive(false);
+        Undo.RegisterCreatedObjectUndo(panelGO, "Create LosePanel");
+        return panelGO;
     }
 }
 #endif
