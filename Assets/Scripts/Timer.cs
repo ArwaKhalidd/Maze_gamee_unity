@@ -22,7 +22,13 @@ public class Timer : MonoBehaviour
     void Start()
     {
         ResetTimer();
-        IsRunning = true;
+
+        // Wait until the cinematic camera intro finishes before starting the timer.
+        CameraFollow cam = FindObjectOfType<CameraFollow>();
+        if (cam == null || !cam.playIntro)
+        {
+            IsRunning = true;
+        }
     }
 
     void Update()
@@ -58,6 +64,11 @@ public class Timer : MonoBehaviour
         }
 
         UpdateTimerText();
+    }
+
+    public void StartTimer()
+    {
+        IsRunning = true;
     }
 
     public void StopTimer()

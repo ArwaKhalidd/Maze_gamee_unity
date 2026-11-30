@@ -33,6 +33,7 @@ public class LevelManager : MonoBehaviour
     public const int MaxLevels = 10;
     private const string PrefKeyHighestLevel = "MazeGame_HighestLevel";
     private const string PrefKeyCurrentLevel = "MazeGame_CurrentLevel";
+    private static bool useContinueLevelOnLoad = false;
 
     [Header("Current Progress")]
     [Range(1, MaxLevels)]
@@ -171,15 +172,24 @@ public class LevelManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Loads saved level from PlayerPrefs.
+    /// Loads saved level from PlayerPrefs only when explicitly continuing (e.g. from Main Menu Continue or Game Over Restart).
+    /// Pressing Play directly in Unity always starts at Level 1.
     /// </summary>
     public void LoadProgress()
     {
-        // Check if continue request was set
-        int requestedLevel = PlayerPrefs.GetInt(PrefKeyCurrentLevel, 1);
         int highestUnlocked = PlayerPrefs.GetInt(PrefKeyHighestLevel, 1);
 
-        currentLevel = Mathf.Clamp(requestedLevel, 1, highestUnlocked);
+        if (useContinueLevelOnLoad)
+        {
+            int requestedLevel = PlayerPrefs.GetInt(PrefKeyCurrentLevel, 1);
+            currentLevel = Mathf.Clamp(requestedLevel, 1, highestUnlocked);
+            useContinueLevelOnLoad = false;
+        }
+        else
+        {
+            currentLevel = 1;
+        }
+
         Debug.Log($"[LevelManager] Loaded progress: Current Level = {currentLevel}, Highest Unlocked = {highestUnlocked}");
     }
 
@@ -227,10 +237,11 @@ public class LevelManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Sets the target level to continue from (called e.g. from Main Menu Continue).
+    /// Sets the target level to continue from (called e.g. from Main Menu Continue or Restart).
     /// </summary>
     public static void SetContinueLevel(int level)
     {
+        useContinueLevelOnLoad = level > 1;
         PlayerPrefs.SetInt(PrefKeyCurrentLevel, level);
         PlayerPrefs.Save();
     }

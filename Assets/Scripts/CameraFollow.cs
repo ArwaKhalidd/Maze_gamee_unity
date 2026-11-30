@@ -139,6 +139,18 @@ public class CameraFollow : MonoBehaviour
             playerMovement.enabled = true;
         }
 
+        // Start gameplay timer and level time tracking now that gameplay has begun
+        Timer timer = FindObjectOfType<Timer>();
+        if (timer != null)
+        {
+            timer.StartTimer();
+        }
+
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.ResetLevelStats();
+        }
+
         Debug.Log("[CameraFollow] Cinematic intro completed. Gameplay started!");
     }
 

@@ -167,6 +167,10 @@ public class GameManager : MonoBehaviour
         ResetLives();
         ResetLevelStats();
         Time.timeScale = 1f;
+
+        Timer timer = FindObjectOfType<Timer>();
+        if (timer != null)
+            timer.StartTimer();
     }
 
     /// <summary>Call this when the player loses all lives.</summary>
@@ -186,6 +190,9 @@ public class GameManager : MonoBehaviour
     /// <summary>Reload the current scene to restart the current level.</summary>
     public void RestartGame()
     {
+        if (LevelManager.Instance != null)
+            LevelManager.SetContinueLevel(LevelManager.Instance.currentLevel);
+
         Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
