@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using MazeGenerator;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Wrapper around MazeGeneratorBehaviour.
@@ -58,13 +59,20 @@ public class MazeSpawner : MonoBehaviour
 
     void Awake()
     {
+        if (IsMainMenuScene()) return;
         EnsureSupportSystems();
     }
 
     void Start()
     {
+        if (IsMainMenuScene()) return;
         if (generateOnStart)
             LoadAndSpawnLevel();
+    }
+
+    bool IsMainMenuScene()
+    {
+        return SceneManager.GetActiveScene().name == "MainMenu" || FindObjectOfType<MainMenu>() != null;
     }
 
     void EnsureSupportSystems()

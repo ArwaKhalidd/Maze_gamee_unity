@@ -28,6 +28,12 @@ public static class MazeSceneSetup
     [MenuItem("Maze Game/Setup Sample Scene")]
     public static void SetupScene()
     {
+        if (SceneManager.GetActiveScene().path != SampleScenePath && System.IO.File.Exists(SampleScenePath))
+        {
+            EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo();
+            EditorSceneManager.OpenScene(SampleScenePath, OpenSceneMode.Single);
+        }
+
         // ── 1. MazeGenerator ────────────────────────────────────────────────
         string mazePrefabPath = "Assets/MazeGenerator/MazeGenerator.prefab";
         GameObject mazePrefabAsset = AssetDatabase.LoadAssetAtPath<GameObject>(mazePrefabPath);

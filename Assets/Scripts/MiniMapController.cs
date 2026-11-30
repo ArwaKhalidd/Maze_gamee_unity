@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
@@ -20,6 +21,12 @@ public class MiniMapController : MonoBehaviour
 
     void Start()
     {
+        if (SceneManager.GetActiveScene().name == "MainMenu" || FindObjectOfType<MainMenu>() != null)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
         if (player == null)
         {
             PlayerMovement pm = FindObjectOfType<PlayerMovement>();
