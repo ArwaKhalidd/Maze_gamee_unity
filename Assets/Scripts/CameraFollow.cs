@@ -27,13 +27,13 @@ public class CameraFollow : MonoBehaviour
     [Tooltip("Enable or disable the cinematic intro sequence at the start of the scene.")]
     public bool playIntro = true;
     [Tooltip("How long (in seconds) the camera stays high showing the full maze.")]
-    public float overviewDuration = 2.5f;
+    public float overviewDuration = 1.8f;
     [Tooltip("Speed multiplier for the camera flight down to the player.")]
-    public float transitionSpeed = 1.5f;
+    public float transitionSpeed = 1.8f;
     [Tooltip("Height of the camera during the overview shot.")]
-    public float overviewHeight = 35f;
+    public float overviewHeight = 22f;
     [Tooltip("Backward offset of the camera during the overview shot.")]
-    public float overviewBackOffset = 15f;
+    public float overviewBackOffset = 8f;
 
     /// <summary>
     /// True while the intro sequence is playing.

@@ -62,105 +62,101 @@ public class LevelManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Populates the 10 distinct level configs with escalating difficulty and unique shapes.
+    /// Populates the 10 distinct level configs with compact sizes and simple, accessible layouts.
+    /// Much smaller and straightforward for a fun, stress-free student game.
     /// </summary>
     void InitializeDefaultLevels()
     {
-        if (levels != null && levels.Length == MaxLevels)
-        {
-            return;
-        }
-
         levels = new LevelConfig[MaxLevels]
         {
-            // Level 1: Square Maze (Beginner, small, clear paths)
+            // Level 1: Tiny tutorial square (quick and very easy to solve)
             new LevelConfig {
-                levelName = "Level 1 - Square Maze",
-                width = 8, height = 8,
+                levelName = "Level 1 - Mini Square",
+                width = 5, height = 5,
                 shape = MazeShape.Rectangle,
-                coinCount = 5, trapCount = 2,
-                braidFactor = 0f, roomCount = 0, trapRotateSpeed = 60f
+                coinCount = 3, trapCount = 0,
+                braidFactor = 0.2f, roomCount = 0, trapRotateSpeed = 40f
             },
 
-            // Level 2: Rectangle Maze (Slightly larger, rectangular layout)
+            // Level 2: Compact rectangle
             new LevelConfig {
-                levelName = "Level 2 - Rectangle Maze",
-                width = 14, height = 8,
+                levelName = "Level 2 - Small Rectangle",
+                width = 7, height = 5,
                 shape = MazeShape.Rectangle,
-                coinCount = 7, trapCount = 3,
-                braidFactor = 0.05f, roomCount = 0, trapRotateSpeed = 70f
+                coinCount = 4, trapCount = 1,
+                braidFactor = 0.2f, roomCount = 0, trapRotateSpeed = 45f
             },
 
-            // Level 3: Circle Maze (Circular boundary)
+            // Level 3: Small square with 1 trap
             new LevelConfig {
-                levelName = "Level 3 - Circle Maze",
-                width = 12, height = 12,
+                levelName = "Level 3 - Classic Square",
+                width = 6, height = 6,
+                shape = MazeShape.Rectangle,
+                coinCount = 4, trapCount = 1,
+                braidFactor = 0.2f, roomCount = 0, trapRotateSpeed = 50f
+            },
+
+            // Level 4: Small circle maze
+            new LevelConfig {
+                levelName = "Level 4 - Circle Maze",
+                width = 7, height = 7,
                 shape = MazeShape.Circle,
-                coinCount = 8, trapCount = 4,
-                braidFactor = 0.08f, roomCount = 0, trapRotateSpeed = 80f
+                coinCount = 5, trapCount = 2,
+                braidFactor = 0.25f, roomCount = 0, trapRotateSpeed = 50f
             },
 
-            // Level 4: Triangle Maze (Triangular silhouette via custom mask)
+            // Level 5: Triangle maze
             new LevelConfig {
-                levelName = "Level 4 - Triangle Maze",
-                width = 14, height = 14,
+                levelName = "Level 5 - Triangle Maze",
+                width = 8, height = 8,
                 shape = MazeShape.CustomMask, maskShape = "triangle",
-                coinCount = 10, trapCount = 5,
-                braidFactor = 0.1f, roomCount = 1, trapRotateSpeed = 85f
+                coinCount = 5, trapCount = 2,
+                braidFactor = 0.25f, roomCount = 0, trapRotateSpeed = 55f
             },
 
-            // Level 5: Hexagon Maze (Hexagonal perimeter)
-            new LevelConfig {
-                levelName = "Level 5 - Hexagon Maze",
-                width = 15, height = 15,
-                shape = MazeShape.CustomMask, maskShape = "hexagon",
-                coinCount = 12, trapCount = 6,
-                braidFactor = 0.12f, roomCount = 1, trapRotateSpeed = 90f
-            },
-
-            // Level 6: Diamond Maze (Rhombus shape)
+            // Level 6: Diamond maze
             new LevelConfig {
                 levelName = "Level 6 - Diamond Maze",
-                width = 16, height = 16,
+                width = 8, height = 8,
                 shape = MazeShape.CustomMask, maskShape = "diamond",
-                coinCount = 14, trapCount = 7,
-                braidFactor = 0.15f, roomCount = 2, trapRotateSpeed = 95f
+                coinCount = 6, trapCount = 2,
+                braidFactor = 0.25f, roomCount = 0, trapRotateSpeed = 55f
             },
 
-            // Level 7: Spiral Maze (Curved serpentine winding corridors)
+            // Level 7: Hexagon maze
             new LevelConfig {
-                levelName = "Level 7 - Spiral Maze",
-                width = 18, height = 18,
-                shape = MazeShape.CustomMask, maskShape = "spiral",
-                coinCount = 16, trapCount = 8,
-                braidFactor = 0.18f, roomCount = 2, trapRotateSpeed = 100f
+                levelName = "Level 7 - Hexagon Maze",
+                width = 9, height = 9,
+                shape = MazeShape.CustomMask, maskShape = "hexagon",
+                coinCount = 6, trapCount = 3,
+                braidFactor = 0.3f, roomCount = 0, trapRotateSpeed = 60f
             },
 
-            // Level 8: Cross Maze (Greek cross layout)
+            // Level 8: Cross maze
             new LevelConfig {
                 levelName = "Level 8 - Cross Maze",
-                width = 18, height = 18,
+                width = 9, height = 9,
                 shape = MazeShape.CustomMask, maskShape = "cross",
-                coinCount = 18, trapCount = 9,
-                braidFactor = 0.2f, roomCount = 2, trapRotateSpeed = 110f
+                coinCount = 7, trapCount = 3,
+                braidFactor = 0.3f, roomCount = 1, trapRotateSpeed = 60f
             },
 
-            // Level 9: Complex Mixed Maze (Ring & island with open rooms and loops)
+            // Level 9: Medium Rectangle
             new LevelConfig {
-                levelName = "Level 9 - Complex Mixed Maze",
-                width = 20, height = 20,
-                shape = MazeShape.CustomMask, maskShape = "complex",
-                coinCount = 22, trapCount = 11,
-                braidFactor = 0.25f, roomCount = 3, trapRotateSpeed = 120f
-            },
-
-            // Level 10: Large Final Challenge Maze (Grand square labyrinth)
-            new LevelConfig {
-                levelName = "Level 10 - Grand Challenge Maze",
-                width = 24, height = 24,
+                levelName = "Level 9 - Medium Maze",
+                width = 10, height = 8,
                 shape = MazeShape.Rectangle,
-                coinCount = 25, trapCount = 14,
-                braidFactor = 0.28f, roomCount = 4, trapRotateSpeed = 130f
+                coinCount = 8, trapCount = 4,
+                braidFactor = 0.3f, roomCount = 1, trapRotateSpeed = 65f
+            },
+
+            // Level 10: Final Challenge (still compact and easy to navigate)
+            new LevelConfig {
+                levelName = "Level 10 - Final Maze",
+                width = 11, height = 11,
+                shape = MazeShape.Rectangle,
+                coinCount = 10, trapCount = 4,
+                braidFactor = 0.35f, roomCount = 1, trapRotateSpeed = 70f
             }
         };
     }
