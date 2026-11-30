@@ -13,6 +13,14 @@ public class KeyItem : MonoBehaviour
     private Vector3 startPos;
     private bool collected = false;
 
+    void Awake()
+    {
+        // Ensure a generous trigger collider so the key is collected immediately on touch
+        SphereCollider triggerCol = gameObject.AddComponent<SphereCollider>();
+        triggerCol.isTrigger = true;
+        triggerCol.radius = 1.6f;
+    }
+
     void Start()
     {
         startPos = transform.position;
@@ -26,6 +34,11 @@ public class KeyItem : MonoBehaviour
     }
 
     void OnTriggerEnter(Collider other)
+    {
+        TryCollect(other.gameObject);
+    }
+
+    void OnTriggerStay(Collider other)
     {
         TryCollect(other.gameObject);
     }

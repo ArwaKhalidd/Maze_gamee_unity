@@ -527,11 +527,15 @@ public class MazeSpawner : MonoBehaviour
         GameObject keyGO = GameObject.CreatePrimitive(PrimitiveType.Cube);
         keyGO.name = "LevelKey";
         keyGO.transform.SetParent(spawnedItemsRoot.transform, false);
-        keyGO.transform.position = CellToWorld(cell.x, cell.y, 0.75f);
+        keyGO.transform.position = CellToWorld(cell.x, cell.y, 0.55f);
         keyGO.transform.localScale = new Vector3(0.45f, 0.45f, 0.9f);
 
-        Collider col = keyGO.GetComponent<Collider>();
-        if (col != null) col.isTrigger = true;
+        BoxCollider boxCol = keyGO.GetComponent<BoxCollider>();
+        if (boxCol != null)
+        {
+            boxCol.isTrigger = true;
+            boxCol.size = new Vector3(2.5f, 2.5f, 1.5f);
+        }
 
         Rigidbody rb = keyGO.AddComponent<Rigidbody>();
         rb.isKinematic = true;
