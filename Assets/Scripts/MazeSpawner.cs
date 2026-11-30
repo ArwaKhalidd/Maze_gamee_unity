@@ -28,8 +28,8 @@ public class MazeSpawner : MonoBehaviour
     public GameObject trapPrefab;
     public int coinCount = 10;
     public int trapCount = 5;
-    public float coinHeight = 0.5f;
-    public float trapHeight = 0.2f;
+    public float coinHeight = 0.6f;
+    public float trapHeight = 0.25f;
     public float finishHeight = 0.75f;
 
     [Header("Settings")]
@@ -226,6 +226,19 @@ public class MazeSpawner : MonoBehaviour
 
         spawnedItemsRoot = new GameObject("SpawnedItems");
 
+        // Fallbacks if prefabs were somehow unlinked in the inspector
+        if (coinPrefab == null)
+            coinPrefab = Resources.Load<GameObject>("Prefabs/Coin") ?? Resources.Load<GameObject>("Coin");
+        if (trapPrefab == null)
+            trapPrefab = Resources.Load<GameObject>("Prefabs/Trap") ?? Resources.Load<GameObject>("Trap");
+
+#if UNITY_EDITOR
+        if (coinPrefab == null)
+            coinPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Coin.prefab");
+        if (trapPrefab == null)
+            trapPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Trap.prefab");
+#endif
+
         // Collect all valid cells except Start and Finish
         List<Vector2Int> availableCells = new List<Vector2Int>();
         foreach (MazeCell cell in grid.ActiveCells())
@@ -247,6 +260,7 @@ public class MazeSpawner : MonoBehaviour
         int index = 0;
 
         // Spawn coins
+        int spawnedCoins = 0;
         if (coinPrefab != null)
         {
             for (int i = 0; i < coinCount && index < availableCells.Count; i++, index++)
@@ -254,10 +268,16 @@ public class MazeSpawner : MonoBehaviour
                 Vector2Int cell = availableCells[index];
                 Vector3 pos = CellToWorld(cell.x, cell.y, coinHeight);
                 Instantiate(coinPrefab, pos, coinPrefab.transform.rotation, spawnedItemsRoot.transform);
+                spawnedCoins++;
             }
+        }
+        else
+        {
+            Debug.LogWarning("[MazeSpawner] coinPrefab is missing! Run 'Maze Game > Setup Sample Scene' to link it.");
         }
 
         // Spawn traps
+        int spawnedTraps = 0;
         if (trapPrefab != null)
         {
             for (int i = 0; i < trapCount && index < availableCells.Count; i++, index++)
@@ -265,8 +285,15 @@ public class MazeSpawner : MonoBehaviour
                 Vector2Int cell = availableCells[index];
                 Vector3 pos = CellToWorld(cell.x, cell.y, trapHeight);
                 Instantiate(trapPrefab, pos, trapPrefab.transform.rotation, spawnedItemsRoot.transform);
+                spawnedTraps++;
             }
         }
+        else
+        {
+            Debug.LogWarning("[MazeSpawner] trapPrefab is missing! Run 'Maze Game > Setup Sample Scene' to link it.");
+        }
+
+        Debug.Log($"[MazeSpawner] Spawned {spawnedCoins} coins and {spawnedTraps} traps.");
     }
 
     Vector2Int FindClearSpawnCell(MazeGrid grid, Vector2Int preferred)
