@@ -54,10 +54,27 @@ public class MazeSpawner : MonoBehaviour
 
     // ── Unity lifecycle ──────────────────────────────────────────────────────
 
+    void Awake()
+    {
+        EnsureLevelManager();
+    }
+
     void Start()
     {
         if (generateOnStart)
             LoadAndSpawnLevel();
+    }
+
+    void EnsureLevelManager()
+    {
+        if (LevelManager.Instance != null) return;
+
+        LevelManager existing = FindObjectOfType<LevelManager>();
+        if (existing == null)
+        {
+            GameObject lmGO = new GameObject("LevelManager");
+            lmGO.AddComponent<LevelManager>();
+        }
     }
 
     // ── Core logic ───────────────────────────────────────────────────────────
@@ -68,6 +85,8 @@ public class MazeSpawner : MonoBehaviour
     /// </summary>
     public void LoadAndSpawnLevel()
     {
+        EnsureLevelManager();
+
         if (LevelManager.Instance != null)
         {
             ApplyLevelConfig(LevelManager.Instance.GetCurrentConfig());

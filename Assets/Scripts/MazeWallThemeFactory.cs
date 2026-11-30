@@ -31,7 +31,8 @@ public static class MazeWallThemeFactory
         }
 
         GameObject wall = new GameObject($"Wall_Level_{lvl}");
-        wall.hideFlags = HideFlags.DontSave;
+        wall.hideFlags = HideFlags.HideAndDontSave;
+        wall.transform.position = new Vector3(0f, -1000f, 0f);
 
         MeshFilter mf = wall.AddComponent<MeshFilter>();
         MeshRenderer mr = wall.AddComponent<MeshRenderer>();
@@ -156,6 +157,9 @@ public static class MazeWallThemeFactory
                 mat.color = Color.white;
                 break;
         }
+
+        if (mat.HasProperty("_BaseColor"))
+            mat.SetColor("_BaseColor", mat.color);
 
         return mat;
     }
