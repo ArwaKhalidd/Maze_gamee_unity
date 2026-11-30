@@ -50,6 +50,9 @@ public class FinishZone : MonoBehaviour
     IEnumerator LevelTransitionSequence()
     {
         int currentLvl = LevelManager.Instance != null ? LevelManager.Instance.currentLevel : 1;
+        float levelTime = GameManager.Instance != null ? GameManager.Instance.GetLevelElapsedTime() : 0f;
+        int levelCoins = GameManager.Instance != null ? GameManager.Instance.LevelCoins : 0;
+        int livesLeft = GameManager.Instance != null ? GameManager.Instance.CurrentLives : 3;
 
         if (currentLvl >= LevelManager.MaxLevels)
         {
@@ -62,6 +65,7 @@ public class FinishZone : MonoBehaviour
 
             if (LevelUI.Instance != null)
             {
+                LevelUI.Instance.ShowLevelResults(currentLvl, levelTime, levelCoins, livesLeft);
                 LevelUI.Instance.ShowGameComplete(totalScore, totalTime);
             }
             else if (victoryPanel != null)
@@ -71,13 +75,13 @@ public class FinishZone : MonoBehaviour
             yield break;
         }
 
-        // Show "Level Complete" panel for 2 seconds
+        // Show "Level Complete" results panel with Star Rating for 2.5 seconds
         if (LevelUI.Instance != null)
         {
-            LevelUI.Instance.ShowLevelComplete(currentLvl);
+            LevelUI.Instance.ShowLevelResults(currentLvl, levelTime, levelCoins, livesLeft);
         }
 
-        yield return new WaitForSecondsRealtime(2f);
+        yield return new WaitForSecondsRealtime(2.5f);
 
         if (LevelUI.Instance != null)
         {

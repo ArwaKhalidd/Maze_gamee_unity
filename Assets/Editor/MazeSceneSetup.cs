@@ -289,9 +289,14 @@ public static class MazeSceneSetup
         if (levelUI == null) levelUI = hudCanvasGO.AddComponent<LevelUI>();
 
         Transform existingLCP = hudCanvas.transform.Find("LevelCompletePanel");
-        GameObject lcpGO = existingLCP != null ? existingLCP.gameObject : CreateLevelCompletePanel(hudCanvas.transform);
+        if (existingLCP != null) Object.DestroyImmediate(existingLCP.gameObject);
+        GameObject lcpGO = CreateLevelCompletePanel(hudCanvas.transform);
         levelUI.levelCompletePanel = lcpGO;
-        levelUI.levelCompleteText = lcpGO.GetComponentInChildren<TMP_Text>();
+        foreach (var t in lcpGO.GetComponentsInChildren<TMP_Text>(true))
+        {
+            if (t.gameObject.name == "Title" || t.gameObject.name == "Text") levelUI.levelCompleteText = t;
+            if (t.gameObject.name == "ResultsText") levelUI.levelResultsText = t;
+        }
 
         Transform existingGCP = hudCanvas.transform.Find("GameCompletePanel");
         GameObject gcpGO = existingGCP != null ? existingGCP.gameObject : CreateGameCompletePanel(hudCanvas.transform, gm);
@@ -810,26 +815,36 @@ public static class MazeSceneSetup
         bannerRect.anchorMin        = new Vector2(0.5f, 0.5f);
         bannerRect.anchorMax        = new Vector2(0.5f, 0.5f);
         bannerRect.pivot            = new Vector2(0.5f, 0.5f);
-        bannerRect.anchoredPosition = new Vector2(0f, 60f);
-        bannerRect.sizeDelta        = new Vector2(480f, 120f);
+        bannerRect.anchoredPosition = Vector2.zero;
+        bannerRect.sizeDelta        = new Vector2(520f, 220f);
 
         Image bg = bannerGO.AddComponent<Image>();
-        bg.color = new Color(0.1f, 0.6f, 0.2f, 0.92f);
+        bg.color = new Color(0.08f, 0.45f, 0.18f, 0.94f);
 
-        GameObject textGO = new GameObject("Text");
+        GameObject textGO = new GameObject("Title");
         textGO.transform.SetParent(bannerGO.transform, false);
         RectTransform textRect = textGO.AddComponent<RectTransform>();
-        textRect.anchorMin = Vector2.zero;
-        textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = Vector2.zero;
-        textRect.offsetMax = Vector2.zero;
+        textRect.anchoredPosition = new Vector2(0f, 55f);
+        textRect.sizeDelta        = new Vector2(480f, 50f);
 
         TextMeshProUGUI tmp = textGO.AddComponent<TextMeshProUGUI>();
         tmp.text      = "Level Complete!";
-        tmp.fontSize  = 40f;
+        tmp.fontSize  = 34f;
         tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.color     = Color.white;
+
+        GameObject resGO = new GameObject("ResultsText");
+        resGO.transform.SetParent(bannerGO.transform, false);
+        RectTransform resRect = resGO.AddComponent<RectTransform>();
+        resRect.anchoredPosition = new Vector2(0f, -25f);
+        resRect.sizeDelta        = new Vector2(480f, 110f);
+
+        TextMeshProUGUI resTMP = resGO.AddComponent<TextMeshProUGUI>();
+        resTMP.text      = "Stars: *** (3/3)\nTime: 00:00   |   Coins: 0\nLives Left: 3   |   Score: 0";
+        resTMP.fontSize  = 24f;
+        resTMP.alignment = TextAlignmentOptions.Center;
+        resTMP.color     = new Color(1f, 0.95f, 0.6f);
 
         bannerGO.SetActive(false);
         Undo.RegisterCreatedObjectUndo(bannerGO, "Create LevelCompletePanel");

@@ -16,6 +16,9 @@ public class AudioManager : MonoBehaviour
     public AudioClip coinClip;
     public AudioClip winClip;
     public AudioClip loseClip;
+    public AudioClip trapHitClip;
+    public AudioClip keyClip;
+    public AudioClip powerUpClip;
 
     [Header("Background Music (Optional)")]
     public AudioClip musicClip;
@@ -45,9 +48,12 @@ public class AudioManager : MonoBehaviour
         }
 
         // Auto-generate sounds if none assigned
-        if (coinClip == null) coinClip = GenerateCoinSound();
-        if (winClip  == null) winClip  = GenerateWinSound();
-        if (loseClip == null) loseClip = GenerateLoseSound();
+        if (coinClip    == null) coinClip    = GenerateCoinSound();
+        if (winClip     == null) winClip     = GenerateWinSound();
+        if (loseClip    == null) loseClip    = GenerateLoseSound();
+        if (trapHitClip == null) trapHitClip = GenerateTrapHitSound();
+        if (keyClip     == null) keyClip     = GenerateKeySound();
+        if (powerUpClip == null) powerUpClip = GeneratePowerUpSound();
     }
 
     void Start()
@@ -73,6 +79,21 @@ public class AudioManager : MonoBehaviour
     public void PlayLoseSound()
     {
         PlaySFX(loseClip);
+    }
+
+    public void PlayTrapHitSound()
+    {
+        PlaySFX(trapHitClip);
+    }
+
+    public void PlayKeySound()
+    {
+        PlaySFX(keyClip);
+    }
+
+    public void PlayPowerUpSound()
+    {
+        PlaySFX(powerUpClip);
     }
 
     void PlaySFX(AudioClip clip)
@@ -215,6 +236,79 @@ public class AudioManager : MonoBehaviour
         }
 
         AudioClip clip = AudioClip.Create("LoseSound", sampleCount, 1, sampleRate, false);
+        clip.SetData(data, 0);
+        return clip;
+    }
+
+    /// <summary>Short sharp impact buzz when losing a heart.</summary>
+    static AudioClip GenerateTrapHitSound()
+    {
+        int sampleRate = 44100;
+        float duration = 0.28f;
+        int sampleCount = Mathf.CeilToInt(sampleRate * duration);
+        float[] data = new float[sampleCount];
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float freq = Mathf.Lerp(260f, 95f, t / duration);
+            float sample = Mathf.Sin(2f * Mathf.PI * freq * t) * 0.5f;
+            sample += (Random.value * 2f - 1f) * 0.2f * Mathf.Clamp01(1f - t / 0.12f);
+            float fade = Mathf.Clamp01(1f - t / duration);
+            data[i] = Mathf.Clamp(sample * fade * 0.8f, -1f, 1f);
+        }
+
+        AudioClip clip = AudioClip.Create("TrapHitSound", sampleCount, 1, sampleRate, false);
+        clip.SetData(data, 0);
+        return clip;
+    }
+
+    /// <summary>Bright metallic chime for key collection & door unlock.</summary>
+    static AudioClip GenerateKeySound()
+    {
+        int sampleRate = 44100;
+        float duration = 0.45f;
+        int sampleCount = Mathf.CeilToInt(sampleRate * duration);
+        float[] data = new float[sampleCount];
+        float[] notes = { 880f, 1174.66f, 1567.98f }; // A5, D6, G6
+        float noteLen = duration / notes.Length;
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            int idx = Mathf.Min((int)(t / noteLen), notes.Length - 1);
+            float freq = notes[idx];
+            float nt = t - idx * noteLen;
+            float sample = Mathf.Sin(2f * Mathf.PI * freq * t) * 0.45f +
+                           Mathf.Sin(2f * Mathf.PI * freq * 2f * t) * 0.2f;
+            float env = Mathf.Clamp01(nt / 0.008f) * Mathf.Clamp01((duration - t) / 0.1f);
+            data[i] = Mathf.Clamp(sample * env * 0.7f, -1f, 1f);
+        }
+
+        AudioClip clip = AudioClip.Create("KeySound", sampleCount, 1, sampleRate, false);
+        clip.SetData(data, 0);
+        return clip;
+    }
+
+    /// <summary>Upward whoosh-chime for Speed Boost and Coin Magnet power-ups.</summary>
+    static AudioClip GeneratePowerUpSound()
+    {
+        int sampleRate = 44100;
+        float duration = 0.4f;
+        int sampleCount = Mathf.CeilToInt(sampleRate * duration);
+        float[] data = new float[sampleCount];
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float freq = Mathf.Lerp(440f, 1320f, t / duration);
+            float sample = Mathf.Sin(2f * Mathf.PI * freq * t) * 0.45f +
+                           Mathf.Sin(2f * Mathf.PI * freq * 1.5f * t) * 0.2f;
+            float env = Mathf.Clamp01(t / 0.01f) * Mathf.Clamp01((duration - t) / 0.1f);
+            data[i] = Mathf.Clamp(sample * env * 0.7f, -1f, 1f);
+        }
+
+        AudioClip clip = AudioClip.Create("PowerUpSound", sampleCount, 1, sampleRate, false);
         clip.SetData(data, 0);
         return clip;
     }

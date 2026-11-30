@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Controls the overall game state: Playing, Win, Lose, and player score.
+/// Controls the overall game state: Playing, Win, Lose, Score, and Three Lives System.
 /// Coordinates with LevelManager for the 10-level progression.
 /// </summary>
 public class GameManager : MonoBehaviour
@@ -19,12 +19,22 @@ public class GameManager : MonoBehaviour
 
     public GameState CurrentState { get; private set; }
 
+    [Header("Lives System")]
+    public int maxLives = 3;
+    public float invulnerabilityDuration = 1.5f;
+    public int CurrentLives { get; private set; }
+    public event Action<int> OnLivesChanged;
+
     public int Score { get; private set; }
+    public int LevelCoins { get; private set; }
     public event Action<int> OnScoreChanged;
 
     [Header("Scenes")]
     [Tooltip("Name of the Main Menu scene added to Build Settings.")]
     public string mainMenuSceneName = "MainMenu";
+
+    private float lastDamageTime = -10f;
+    private float levelStartTime;
 
     void Awake()
     {
@@ -34,6 +44,7 @@ public class GameManager : MonoBehaviour
             return;
         }
         Instance = this;
+        CurrentLives = maxLives;
     }
 
     void Start()
@@ -41,12 +52,34 @@ public class GameManager : MonoBehaviour
         StartGame();
     }
 
-    /// <summary>Sets state to Playing, resets score, and unfreezes time.</summary>
+    /// <summary>Sets state to Playing, resets lives for the level, and unfreezes time.</summary>
     public void StartGame()
     {
         CurrentState = GameState.Playing;
+        ResetLives();
+        ResetLevelStats();
         Time.timeScale = 1f;
         Debug.Log("[GameManager] Game started.");
+    }
+
+    /// <summary>Resets lives back to 3 and notifies UI.</summary>
+    public void ResetLives()
+    {
+        CurrentLives = maxLives;
+        lastDamageTime = -10f;
+        OnLivesChanged?.Invoke(CurrentLives);
+    }
+
+    /// <summary>Resets per-level coin & time tracking for Star Rating.</summary>
+    public void ResetLevelStats()
+    {
+        LevelCoins = 0;
+        levelStartTime = Time.time;
+    }
+
+    public float GetLevelElapsedTime()
+    {
+        return Mathf.Max(0f, Time.time - levelStartTime);
     }
 
     /// <summary>Increases the score and notifies UI listeners.</summary>
@@ -55,8 +88,63 @@ public class GameManager : MonoBehaviour
         if (CurrentState != GameState.Playing) return;
 
         Score += amount;
+        LevelCoins += amount;
         OnScoreChanged?.Invoke(Score);
         Debug.Log($"[GameManager] Score: {Score}");
+    }
+
+    /// <summary>
+    /// Removes one heart. If all hearts are lost, triggers Game Over.
+    /// Otherwise plays hit sound and optionally respawns the player.
+    /// </summary>
+    public void LoseLife(bool respawnPlayer = false)
+    {
+        if (CurrentState != GameState.Playing) return;
+        if (Time.unscaledTime - lastDamageTime < invulnerabilityDuration) return;
+
+        lastDamageTime = Time.unscaledTime;
+        CurrentLives = Mathf.Max(0, CurrentLives - 1);
+        OnLivesChanged?.Invoke(CurrentLives);
+
+        if (CurrentLives <= 0)
+        {
+            LoseGame();
+            ShowGameOverUI();
+            return;
+        }
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayTrapHitSound();
+
+        if (UIManager.Instance != null)
+            UIManager.Instance.ShowMessage($"Ouch! Lives left: {CurrentLives}", 1.5f);
+
+        if (respawnPlayer)
+        {
+            MazeSpawner spawner = FindObjectOfType<MazeSpawner>();
+            if (spawner != null)
+                spawner.RespawnPlayerAtStart();
+        }
+    }
+
+    void ShowGameOverUI()
+    {
+        GameOverUI gameOverUI = FindObjectOfType<GameOverUI>(true);
+        if (gameOverUI != null)
+        {
+            gameOverUI.ShowGameOver();
+            return;
+        }
+
+        foreach (Canvas canvas in FindObjectsOfType<Canvas>(true))
+        {
+            Transform lp = canvas.transform.Find("LosePanel");
+            if (lp != null)
+            {
+                lp.gameObject.SetActive(true);
+                return;
+            }
+        }
     }
 
     /// <summary>Call this when the player reaches the finish zone.</summary>
@@ -76,16 +164,18 @@ public class GameManager : MonoBehaviour
     public void ResumePlayingNextLevel()
     {
         CurrentState = GameState.Playing;
+        ResetLives();
+        ResetLevelStats();
         Time.timeScale = 1f;
     }
 
-    /// <summary>Call this when the player falls into a trap or time runs out.</summary>
+    /// <summary>Call this when the player loses all lives.</summary>
     public void LoseGame()
     {
         if (CurrentState != GameState.Playing) return;
 
         CurrentState = GameState.Lose;
-        Time.timeScale = 0f;         // pause physics
+        Time.timeScale = 0f;
         if (AudioManager.Instance != null)
         {
             AudioManager.Instance.PlayLoseSound();
@@ -93,7 +183,7 @@ public class GameManager : MonoBehaviour
         Debug.Log("[GameManager] You LOSE!");
     }
 
-    /// <summary>Reload the current scene to restart from scratch.</summary>
+    /// <summary>Reload the current scene to restart the current level.</summary>
     public void RestartGame()
     {
         Time.timeScale = 1f;

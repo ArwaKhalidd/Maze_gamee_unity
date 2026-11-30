@@ -51,12 +51,14 @@ public class MazeSpawner : MonoBehaviour
     public Vector2Int FinishCell { get; private set; }
 
     private GameObject spawnedItemsRoot;
+    private GameObject boundariesRoot;
+    private LockedDoor lockedDoor;
 
     // ── Unity lifecycle ──────────────────────────────────────────────────────
 
     void Awake()
     {
-        EnsureLevelManager();
+        EnsureSupportSystems();
     }
 
     void Start()
@@ -65,15 +67,26 @@ public class MazeSpawner : MonoBehaviour
             LoadAndSpawnLevel();
     }
 
-    void EnsureLevelManager()
+    void EnsureSupportSystems()
     {
-        if (LevelManager.Instance != null) return;
-
-        LevelManager existing = FindObjectOfType<LevelManager>();
-        if (existing == null)
+        if (LevelManager.Instance == null && FindObjectOfType<LevelManager>() == null)
         {
             GameObject lmGO = new GameObject("LevelManager");
             lmGO.AddComponent<LevelManager>();
+        }
+
+        if (LevelUI.Instance == null && FindObjectOfType<LevelUI>() == null)
+        {
+            Canvas canvas = FindObjectOfType<Canvas>();
+            if (canvas != null)
+                canvas.gameObject.AddComponent<LevelUI>();
+        }
+
+        if (FindObjectOfType<MiniMapController>() == null)
+        {
+            GameObject mmGO = new GameObject("MiniMapController");
+            MiniMapController mm = mmGO.AddComponent<MiniMapController>();
+            mm.player = player;
         }
     }
 
@@ -85,7 +98,7 @@ public class MazeSpawner : MonoBehaviour
     /// </summary>
     public void LoadAndSpawnLevel()
     {
-        EnsureLevelManager();
+        EnsureSupportSystems();
 
         if (LevelManager.Instance != null)
         {
@@ -174,17 +187,19 @@ public class MazeSpawner : MonoBehaviour
         EnsureWallColliders();
         Physics.SyncTransforms();
 
-        // --- 3. Fit floor (with padding outside maze openings) ------------
+        // --- 3. Fit floor & create invisible boundary walls ----------------
         FitFloorToMaze(grid);
+        CreateMazeBoundaries(grid);
 
-        // --- 4. Spawn player & finish -------------------------------------
+        // --- 4. Spawn player & finish & locked door -----------------------
         StartCell = FindClearSpawnCell(grid, PickStartCell(grid));
         FinishCell = PickFinishCell(grid, StartCell);
 
         MovePlayerToCell(StartCell);
         MoveFinishToCell(FinishCell);
+        EnsureLockedDoorAtFinish();
 
-        // --- 5. Spawn coins & traps ---------------------------------------
+        // --- 5. Spawn coins, traps, key & power-ups -----------------------
         SpawnCoinsAndTraps(grid);
 
         Debug.Log($"[MazeSpawner] Maze {grid.Width}x{grid.Height} generated. " +
@@ -297,6 +312,8 @@ public class MazeSpawner : MonoBehaviour
     {
         if (finishZone == null) return;
         finishZone.position = CellToWorld(cell.x, cell.y, finishHeight);
+        FinishZone fz = finishZone.GetComponent<FinishZone>();
+        if (fz != null) fz.ResetTrigger();
     }
 
     void SpawnCoinsAndTraps(MazeGrid grid)
@@ -356,15 +373,23 @@ public class MazeSpawner : MonoBehaviour
             Debug.LogWarning("[MazeSpawner] coinPrefab is missing! Run 'Maze Game > Setup Sample Scene' to link it.");
         }
 
-        // Spawn traps
+        // Spawn traps (distributed across all 6 trap types by level)
         int spawnedTraps = 0;
+        int levelNum = LevelManager.Instance != null ? LevelManager.Instance.currentLevel : 1;
+        float speedMult = 1f + (levelNum - 1) * 0.08f;
+
         if (trapPrefab != null)
         {
             for (int i = 0; i < trapCount && index < availableCells.Count; i++, index++)
             {
                 Vector2Int cell = availableCells[index];
                 Vector3 pos = CellToWorld(cell.x, cell.y, trapHeight);
-                Instantiate(trapPrefab, pos, trapPrefab.transform.rotation, spawnedItemsRoot.transform);
+                GameObject trapGO = Instantiate(trapPrefab, pos, trapPrefab.transform.rotation, spawnedItemsRoot.transform);
+                Trap trapComp = trapGO.GetComponent<Trap>();
+                if (trapComp != null)
+                {
+                    trapComp.Configure(PickTrapTypeForLevel(levelNum, i), speedMult);
+                }
                 spawnedTraps++;
             }
         }
@@ -373,7 +398,179 @@ public class MazeSpawner : MonoBehaviour
             Debug.LogWarning("[MazeSpawner] trapPrefab is missing! Run 'Maze Game > Setup Sample Scene' to link it.");
         }
 
-        Debug.Log($"[MazeSpawner] Spawned {spawnedCoins} coins and {spawnedTraps} traps.");
+        // Spawn 1 Key (always required to unlock LockedDoor)
+        if (index < availableCells.Count)
+        {
+            SpawnKeyItem(availableCells[index]);
+            index++;
+        }
+
+        // Spawn Speed Boost Power-Up
+        if (index < availableCells.Count)
+        {
+            SpawnPowerUp(availableCells[index], PowerUp.PowerUpType.SpeedBoost);
+            index++;
+        }
+
+        // Spawn Coin Magnet Power-Up (from Level 2 onward, or every level)
+        if (index < availableCells.Count)
+        {
+            SpawnPowerUp(availableCells[index], PowerUp.PowerUpType.CoinMagnet);
+            index++;
+        }
+
+        Debug.Log($"[MazeSpawner] Spawned {spawnedCoins} coins, {spawnedTraps} traps, 1 key, and 2 power-ups.");
+    }
+
+    /// <summary>Respawns the player safely at the current level's StartCell.</summary>
+    public void RespawnPlayerAtStart()
+    {
+        MovePlayerToCell(StartCell);
+    }
+
+    /// <summary>Creates 4 invisible BoxCollider walls around the maze perimeter so the player cannot escape.</summary>
+    void CreateMazeBoundaries(MazeGrid grid)
+    {
+        if (boundariesRoot != null)
+            Destroy(boundariesRoot);
+
+        boundariesRoot = new GameObject("MazeBoundaries");
+        float cs = mazeGenerator.Parameters.CellSize;
+        float wt = mazeGenerator.Parameters.WallThickness;
+        float totalW = grid.Width * cs;
+        float totalD = grid.Height * cs;
+        float wallH = 6f;
+        float wallT = Mathf.Max(1f, wt);
+
+        CreateBoundaryWall("Boundary_South", new Vector3(totalW * 0.5f, wallH * 0.5f, -wallT * 0.5f), new Vector3(totalW + wallT * 2f, wallH, wallT));
+        CreateBoundaryWall("Boundary_North", new Vector3(totalW * 0.5f, wallH * 0.5f, totalD + wallT * 0.5f), new Vector3(totalW + wallT * 2f, wallH, wallT));
+        CreateBoundaryWall("Boundary_West",  new Vector3(-wallT * 0.5f, wallH * 0.5f, totalD * 0.5f), new Vector3(wallT, wallH, totalD + wallT * 2f));
+        CreateBoundaryWall("Boundary_East",  new Vector3(totalW + wallT * 0.5f, wallH * 0.5f, totalD * 0.5f), new Vector3(wallT, wallH, totalD + wallT * 2f));
+    }
+
+    void CreateBoundaryWall(string wallName, Vector3 localPos, Vector3 size)
+    {
+        GameObject go = new GameObject(wallName);
+        go.transform.SetParent(boundariesRoot.transform, false);
+        go.transform.position = mazeGenerator.transform.TransformPoint(localPos);
+        BoxCollider bc = go.AddComponent<BoxCollider>();
+        bc.size = size;
+        bc.isTrigger = false;
+    }
+
+    /// <summary>Places or resets a LockedDoor covering the FinishZone until the key is collected.</summary>
+    void EnsureLockedDoorAtFinish()
+    {
+        if (finishZone == null) return;
+
+        if (lockedDoor == null)
+            lockedDoor = FindObjectOfType<LockedDoor>(true);
+
+        if (lockedDoor == null)
+        {
+            GameObject doorGO = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            doorGO.name = "LockedDoor";
+            doorGO.transform.localScale = new Vector3(2.3f, 2.5f, 2.3f);
+
+            Renderer r = doorGO.GetComponent<Renderer>();
+            if (r != null)
+            {
+                Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                Material m = new Material(sh);
+                m.color = new Color(0.85f, 0.55f, 0.1f);
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", m.color);
+                r.sharedMaterial = m;
+            }
+
+            lockedDoor = doorGO.AddComponent<LockedDoor>();
+        }
+
+        Vector3 doorPos = CellToWorld(FinishCell.x, FinishCell.y, 1.25f);
+        lockedDoor.ResetAtPosition(doorPos);
+    }
+
+    Trap.TrapType PickTrapTypeForLevel(int level, int index)
+    {
+        if (level <= 2) return Trap.TrapType.Spikes;
+        if (level <= 4)
+        {
+            Trap.TrapType[] pool = { Trap.TrapType.Spikes, Trap.TrapType.RotatingBlade };
+            return pool[index % pool.Length];
+        }
+        if (level <= 6)
+        {
+            Trap.TrapType[] pool = { Trap.TrapType.Spikes, Trap.TrapType.RotatingBlade, Trap.TrapType.Hammer, Trap.TrapType.FireTrap };
+            return pool[index % pool.Length];
+        }
+
+        Trap.TrapType[] allTypes = {
+            Trap.TrapType.Spikes,
+            Trap.TrapType.RotatingBlade,
+            Trap.TrapType.Hammer,
+            Trap.TrapType.MovingWall,
+            Trap.TrapType.FireTrap,
+            Trap.TrapType.Hole
+        };
+        return allTypes[index % allTypes.Length];
+    }
+
+    void SpawnKeyItem(Vector2Int cell)
+    {
+        GameObject keyGO = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        keyGO.name = "LevelKey";
+        keyGO.transform.SetParent(spawnedItemsRoot.transform, false);
+        keyGO.transform.position = CellToWorld(cell.x, cell.y, 0.75f);
+        keyGO.transform.localScale = new Vector3(0.45f, 0.45f, 0.9f);
+
+        Collider col = keyGO.GetComponent<Collider>();
+        if (col != null) col.isTrigger = true;
+
+        Rigidbody rb = keyGO.AddComponent<Rigidbody>();
+        rb.isKinematic = true;
+        rb.useGravity = false;
+
+        Renderer r = keyGO.GetComponent<Renderer>();
+        if (r != null)
+        {
+            Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Material m = new Material(sh);
+            m.color = new Color(1f, 0.9f, 0.1f);
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", m.color);
+            r.sharedMaterial = m;
+        }
+
+        keyGO.AddComponent<KeyItem>();
+    }
+
+    void SpawnPowerUp(Vector2Int cell, PowerUp.PowerUpType type)
+    {
+        GameObject puGO = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        puGO.name = type == PowerUp.PowerUpType.SpeedBoost ? "PowerUp_SpeedBoost" : "PowerUp_CoinMagnet";
+        puGO.transform.SetParent(spawnedItemsRoot.transform, false);
+        puGO.transform.position = CellToWorld(cell.x, cell.y, 0.65f);
+        puGO.transform.localScale = Vector3.one * 0.65f;
+
+        Collider col = puGO.GetComponent<Collider>();
+        if (col != null) col.isTrigger = true;
+
+        Rigidbody rb = puGO.AddComponent<Rigidbody>();
+        rb.isKinematic = true;
+        rb.useGravity = false;
+
+        Renderer r = puGO.GetComponent<Renderer>();
+        if (r != null)
+        {
+            Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Material m = new Material(sh);
+            m.color = type == PowerUp.PowerUpType.SpeedBoost
+                ? new Color(0.15f, 0.85f, 1f)   // Cyan for Speed Boost
+                : new Color(0.95f, 0.25f, 0.9f); // Magenta for Coin Magnet
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", m.color);
+            r.sharedMaterial = m;
+        }
+
+        PowerUp pu = puGO.AddComponent<PowerUp>();
+        pu.powerUpType = type;
     }
 
     Vector2Int FindClearSpawnCell(MazeGrid grid, Vector2Int preferred)
