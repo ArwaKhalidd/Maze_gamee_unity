@@ -153,6 +153,10 @@ public class GameManager : MonoBehaviour
         if (CurrentState != GameState.Playing) return;
 
         CurrentState = GameState.Win;
+
+        Timer timer = FindObjectOfType<Timer>();
+        if (timer != null) timer.StopTimer();
+
         if (AudioManager.Instance != null)
         {
             AudioManager.Instance.PlayWinSound();
@@ -170,7 +174,10 @@ public class GameManager : MonoBehaviour
 
         Timer timer = FindObjectOfType<Timer>();
         if (timer != null)
+        {
+            timer.ResetTimer();
             timer.StartTimer();
+        }
     }
 
     /// <summary>Call this when the player loses all lives.</summary>
@@ -179,6 +186,10 @@ public class GameManager : MonoBehaviour
         if (CurrentState != GameState.Playing) return;
 
         CurrentState = GameState.Lose;
+
+        Timer timer = FindObjectOfType<Timer>();
+        if (timer != null) timer.StopTimer();
+
         Time.timeScale = 0f;
         if (AudioManager.Instance != null)
         {
