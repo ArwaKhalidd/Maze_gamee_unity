@@ -1,14 +1,18 @@
+using System.Collections;
 using UnityEngine;
 
 /// <summary>
 /// Finish area trigger.
-/// When the player enters: stops player movement, triggers Win state, and shows the Victory UI.
-/// Works with both trigger and solid colliders.
+/// When the player enters:
+/// - Stops player movement.
+/// - Triggers Win state and audio.
+/// - If more levels remain, displays "Level Complete!" for 2 seconds and automatically loads the next level.
+/// - If Level 10 was completed, displays the Grand Congratulations (Game Complete) screen.
 /// </summary>
 public class FinishZone : MonoBehaviour
 {
     [Header("Victory UI")]
-    [Tooltip("The Victory UI panel to show when the player reaches the finish.")]
+    [Tooltip("Legacy Victory UI panel fallback.")]
     public GameObject victoryPanel;
 
     private bool triggered = false;
@@ -40,24 +44,65 @@ public class FinishZone : MonoBehaviour
         if (GameManager.Instance != null)
             GameManager.Instance.WinGame();
 
-        if (victoryPanel == null)
-            victoryPanel = FindVictoryPanel();
-
-        if (victoryPanel != null)
-            victoryPanel.SetActive(true);
-        else
-            Debug.LogWarning("[FinishZone] victoryPanel is not assigned and could not be found!");
+        StartCoroutine(LevelTransitionSequence());
     }
 
-    static GameObject FindVictoryPanel()
+    IEnumerator LevelTransitionSequence()
     {
-        foreach (Canvas canvas in FindObjectsOfType<Canvas>(true))
+        int currentLvl = LevelManager.Instance != null ? LevelManager.Instance.currentLevel : 1;
+
+        if (currentLvl >= LevelManager.MaxLevels)
         {
-            Transform vp = canvas.transform.Find("VictoryPanel");
-            if (vp != null)
-                return vp.gameObject;
+            // Completed all 10 levels!
+            Time.timeScale = 0f;
+            int totalScore = GameManager.Instance != null ? GameManager.Instance.Score : 0;
+            float totalTime = 0f;
+            Timer timer = FindObjectOfType<Timer>();
+            if (timer != null) totalTime = timer.CurrentTime;
+
+            if (LevelUI.Instance != null)
+            {
+                LevelUI.Instance.ShowGameComplete(totalScore, totalTime);
+            }
+            else if (victoryPanel != null)
+            {
+                victoryPanel.SetActive(true);
+            }
+            yield break;
         }
-        return null;
+
+        // Show "Level Complete" panel for 2 seconds
+        if (LevelUI.Instance != null)
+        {
+            LevelUI.Instance.ShowLevelComplete(currentLvl);
+        }
+
+        yield return new WaitForSecondsRealtime(2f);
+
+        if (LevelUI.Instance != null)
+        {
+            LevelUI.Instance.HideLevelComplete();
+        }
+
+        // Advance level in LevelManager and regenerate maze
+        if (LevelManager.Instance != null)
+        {
+            LevelManager.Instance.AdvanceToNextLevel();
+        }
+
+        MazeSpawner spawner = FindObjectOfType<MazeSpawner>();
+        if (spawner != null)
+        {
+            spawner.LoadAndSpawnLevel();
+        }
+
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.ResumePlayingNextLevel();
+        }
+
+        // Reset trigger flag for the new level
+        triggered = false;
     }
 
     void StopPlayer(GameObject playerObj)
@@ -79,5 +124,22 @@ public class FinishZone : MonoBehaviour
     {
         return go.CompareTag("Player")
             || go.GetComponent<PlayerMovement>() != null;
+    }
+
+    static GameObject FindVictoryPanel()
+    {
+        foreach (Canvas canvas in FindObjectsOfType<Canvas>(true))
+        {
+            Transform vp = canvas.transform.Find("VictoryPanel");
+            if (vp != null)
+                return vp.gameObject;
+        }
+        return null;
+    }
+
+    /// <summary>Resets trigger state when a new level is spawned.</summary>
+    public void ResetTrigger()
+    {
+        triggered = false;
     }
 }

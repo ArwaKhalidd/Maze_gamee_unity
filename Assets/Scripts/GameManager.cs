@@ -4,14 +4,12 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Controls the overall game state: Playing, Win, Lose, and player score.
-/// Attach this to a single empty GameObject called "GameManager" in the scene.
+/// Coordinates with LevelManager for the 10-level progression.
 /// </summary>
 public class GameManager : MonoBehaviour
 {
-    // ── Singleton ────────────────────────────────────────────────────────────
     public static GameManager Instance { get; private set; }
 
-    // ── Game States ──────────────────────────────────────────────────────────
     public enum GameState
     {
         Playing,
@@ -21,7 +19,6 @@ public class GameManager : MonoBehaviour
 
     public GameState CurrentState { get; private set; }
 
-    // ── Score ────────────────────────────────────────────────────────────────
     public int Score { get; private set; }
     public event Action<int> OnScoreChanged;
 
@@ -29,11 +26,8 @@ public class GameManager : MonoBehaviour
     [Tooltip("Name of the Main Menu scene added to Build Settings.")]
     public string mainMenuSceneName = "MainMenu";
 
-    // ── Unity lifecycle ──────────────────────────────────────────────────────
-
     void Awake()
     {
-        // Simple singleton: only one GameManager exists at a time
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -47,14 +41,10 @@ public class GameManager : MonoBehaviour
         StartGame();
     }
 
-    // ── Public API ───────────────────────────────────────────────────────────
-
     /// <summary>Sets state to Playing, resets score, and unfreezes time.</summary>
     public void StartGame()
     {
         CurrentState = GameState.Playing;
-        Score = 0;
-        OnScoreChanged?.Invoke(Score);
         Time.timeScale = 1f;
         Debug.Log("[GameManager] Game started.");
     }
@@ -75,12 +65,18 @@ public class GameManager : MonoBehaviour
         if (CurrentState != GameState.Playing) return;
 
         CurrentState = GameState.Win;
-        Time.timeScale = 0f;         // pause physics
         if (AudioManager.Instance != null)
         {
             AudioManager.Instance.PlayWinSound();
         }
-        Debug.Log("[GameManager] You WIN!");
+        Debug.Log("[GameManager] Level Win!");
+    }
+
+    /// <summary>Resets state back to Playing for next level without scene reload.</summary>
+    public void ResumePlayingNextLevel()
+    {
+        CurrentState = GameState.Playing;
+        Time.timeScale = 1f;
     }
 
     /// <summary>Call this when the player falls into a trap or time runs out.</summary>
@@ -100,7 +96,7 @@ public class GameManager : MonoBehaviour
     /// <summary>Reload the current scene to restart from scratch.</summary>
     public void RestartGame()
     {
-        Time.timeScale = 1f;         // always restore time before loading
+        Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
@@ -118,8 +114,6 @@ public class GameManager : MonoBehaviour
             Debug.LogWarning($"[GameManager] Main Menu scene '{mainMenuSceneName}' is not in Build Settings yet.");
         }
     }
-
-    // ── Convenience helpers ──────────────────────────────────────────────────
 
     public bool IsPlaying => CurrentState == GameState.Playing;
     public bool IsWin     => CurrentState == GameState.Win;

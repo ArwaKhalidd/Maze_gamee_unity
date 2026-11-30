@@ -144,7 +144,7 @@ public static class MazeSceneSetup
         follow.overviewDuration = 2.5f;
         follow.transitionSpeed  = 1.5f;
 
-        // ── 5. GameManager ───────────────────────────────────────────────────
+        // ── 5. GameManager & LevelManager ───────────────────────────────────
         GameManager gm = Object.FindObjectOfType<GameManager>();
         if (gm == null)
         {
@@ -153,6 +153,14 @@ public static class MazeSceneSetup
             Undo.RegisterCreatedObjectUndo(gmGO, "Create GameManager");
         }
         gm.mainMenuSceneName = "MainMenu";
+
+        LevelManager lm = Object.FindObjectOfType<LevelManager>();
+        if (lm == null)
+        {
+            GameObject lmGO = new GameObject("LevelManager");
+            lm = lmGO.AddComponent<LevelManager>();
+            Undo.RegisterCreatedObjectUndo(lmGO, "Create LevelManager");
+        }
 
         // ── 6. AudioManager ──────────────────────────────────────────────────
         if (Object.FindObjectOfType<AudioManager>() == null)
@@ -189,7 +197,33 @@ public static class MazeSceneSetup
             hudCanvas = hudCanvasGO.GetComponent<Canvas>();
         }
 
-        // ── 8a. Score text ───────────────────────────────────────────────────
+        // ── 8a. Level Text ───────────────────────────────────────────────────
+        TMP_Text levelTMP = null;
+        Transform existingLevelGO = hudCanvas.transform.Find("LevelText");
+        if (existingLevelGO == null)
+        {
+            GameObject levelGO = new GameObject("LevelText");
+            levelGO.transform.SetParent(hudCanvas.transform, false);
+            RectTransform levelRect = levelGO.AddComponent<RectTransform>();
+            levelRect.anchorMin       = new Vector2(0.5f, 1f);
+            levelRect.anchorMax       = new Vector2(0.5f, 1f);
+            levelRect.pivot           = new Vector2(0.5f, 1f);
+            levelRect.anchoredPosition = new Vector2(0f, -20f);
+            levelRect.sizeDelta       = new Vector2(300f, 55f);
+            levelTMP = levelGO.AddComponent<TextMeshProUGUI>();
+            levelTMP.text      = "Level: 1 / 10";
+            levelTMP.fontSize  = 34f;
+            levelTMP.fontStyle = FontStyles.Bold;
+            levelTMP.alignment = TextAlignmentOptions.Center;
+            levelTMP.color     = new Color(1f, 0.9f, 0.2f);
+            Undo.RegisterCreatedObjectUndo(levelGO, "Create LevelText");
+        }
+        else
+        {
+            levelTMP = existingLevelGO.GetComponent<TMP_Text>();
+        }
+
+        // ── 8b. Score text ───────────────────────────────────────────────────
         TMP_Text scoreTMP = null;
         ScoreUI scoreUI = Object.FindObjectOfType<ScoreUI>();
         if (scoreUI == null)
@@ -203,7 +237,7 @@ public static class MazeSceneSetup
             scoreRect.anchoredPosition = new Vector2(20f, -20f);
             scoreRect.sizeDelta       = new Vector2(260f, 55f);
             scoreTMP = scoreGO.AddComponent<TextMeshProUGUI>();
-            scoreTMP.text      = "Score: 0";
+            scoreTMP.text      = "Coins: 0";
             scoreTMP.fontSize  = 32f;
             scoreTMP.color     = Color.white;
             scoreUI = scoreGO.AddComponent<ScoreUI>();
@@ -215,7 +249,7 @@ public static class MazeSceneSetup
             scoreTMP = scoreUI.scoreText as TextMeshProUGUI;
         }
 
-        // ── 8b. Timer text ───────────────────────────────────────────────────
+        // ── 8c. Timer text ───────────────────────────────────────────────────
         TMP_Text timerTMP = null;
         Timer timer = Object.FindObjectOfType<Timer>();
         if (timer == null)
@@ -242,12 +276,38 @@ public static class MazeSceneSetup
             timerTMP = timer.timerText;
         }
 
-        // ── 8c. UIManager ────────────────────────────────────────────────────
+        // ── 8d. UIManager ────────────────────────────────────────────────────
         UIManager uiMgr = hudCanvasGO.GetComponent<UIManager>();
         if (uiMgr == null) uiMgr = hudCanvasGO.AddComponent<UIManager>();
+        uiMgr.levelText = levelTMP;
         uiMgr.scoreText = scoreTMP;
         uiMgr.timer     = timer;
         uiMgr.timerText = timerTMP;
+
+        // ── 8e. LevelUI (Level Complete banner & Game Complete screen) ────────
+        LevelUI levelUI = hudCanvasGO.GetComponent<LevelUI>();
+        if (levelUI == null) levelUI = hudCanvasGO.AddComponent<LevelUI>();
+
+        Transform existingLCP = hudCanvas.transform.Find("LevelCompletePanel");
+        GameObject lcpGO = existingLCP != null ? existingLCP.gameObject : CreateLevelCompletePanel(hudCanvas.transform);
+        levelUI.levelCompletePanel = lcpGO;
+        levelUI.levelCompleteText = lcpGO.GetComponentInChildren<TMP_Text>();
+
+        Transform existingGCP = hudCanvas.transform.Find("GameCompletePanel");
+        GameObject gcpGO = existingGCP != null ? existingGCP.gameObject : CreateGameCompletePanel(hudCanvas.transform, gm);
+        levelUI.gameCompletePanel = gcpGO;
+        TMP_Text[] gcpTexts = gcpGO.GetComponentsInChildren<TMP_Text>(true);
+        foreach (var t in gcpTexts)
+        {
+            if (t.gameObject.name == "FinalCoins") levelUI.finalCoinsText = t;
+            if (t.gameObject.name == "FinalTime") levelUI.finalTimeText = t;
+        }
+        Button[] gcpBtns = gcpGO.GetComponentsInChildren<Button>(true);
+        foreach (var b in gcpBtns)
+        {
+            if (b.gameObject.name == "ReplayButton") levelUI.replayButton = b;
+            if (b.gameObject.name == "MainMenuButton") levelUI.mainMenuButton = b;
+        }
 
         // ── 9. Victory Panel ─────────────────────────────────────────────────
         GameObject victoryPanel;
@@ -403,12 +463,17 @@ public static class MazeSceneSetup
         titleTMP.alignment = TextAlignmentOptions.Center;
         titleTMP.color     = new Color(0.9f, 0.85f, 0.1f);
 
-        // Buttons
-        Button playBtn = CreateUIButton("PlayButton", "Play", canvasGO.transform, new Vector2(0f, 10f));
-        Button exitBtn = CreateUIButton("ExitButton", "Exit", canvasGO.transform, new Vector2(0f, -60f));
+        // Buttons: Play (New Game), Continue, Exit
+        Button playBtn     = CreateUIButton("PlayButton",     "New Game",  canvasGO.transform, new Vector2(0f, 30f));
+        Button continueBtn = CreateUIButton("ContinueButton", "Continue",  canvasGO.transform, new Vector2(0f, -35f));
+        Button exitBtn     = CreateUIButton("ExitButton",     "Exit",      canvasGO.transform, new Vector2(0f, -100f));
 
-        UnityEventTools.AddPersistentListener(playBtn.onClick, menu.PlayGame);
-        UnityEventTools.AddPersistentListener(exitBtn.onClick, menu.ExitGame);
+        menu.continueButton = continueBtn;
+        menu.continueButtonText = continueBtn.GetComponentInChildren<TextMeshProUGUI>();
+
+        UnityEventTools.AddPersistentListener(playBtn.onClick,     menu.PlayGame);
+        UnityEventTools.AddPersistentListener(continueBtn.onClick, menu.ContinueGame);
+        UnityEventTools.AddPersistentListener(exitBtn.onClick,     menu.ExitGame);
 
         // Save
         if (!AssetDatabase.IsValidFolder("Assets/Scenes"))
@@ -733,6 +798,114 @@ public static class MazeSceneSetup
 
         panelGO.SetActive(false);
         Undo.RegisterCreatedObjectUndo(panelGO, "Create LosePanel");
+        return panelGO;
+    }
+
+    static GameObject CreateLevelCompletePanel(Transform parent)
+    {
+        GameObject bannerGO = new GameObject("LevelCompletePanel");
+        bannerGO.transform.SetParent(parent, false);
+
+        RectTransform bannerRect = bannerGO.AddComponent<RectTransform>();
+        bannerRect.anchorMin        = new Vector2(0.5f, 0.5f);
+        bannerRect.anchorMax        = new Vector2(0.5f, 0.5f);
+        bannerRect.pivot            = new Vector2(0.5f, 0.5f);
+        bannerRect.anchoredPosition = new Vector2(0f, 60f);
+        bannerRect.sizeDelta        = new Vector2(480f, 120f);
+
+        Image bg = bannerGO.AddComponent<Image>();
+        bg.color = new Color(0.1f, 0.6f, 0.2f, 0.92f);
+
+        GameObject textGO = new GameObject("Text");
+        textGO.transform.SetParent(bannerGO.transform, false);
+        RectTransform textRect = textGO.AddComponent<RectTransform>();
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = Vector2.zero;
+        textRect.offsetMax = Vector2.zero;
+
+        TextMeshProUGUI tmp = textGO.AddComponent<TextMeshProUGUI>();
+        tmp.text      = "Level Complete!";
+        tmp.fontSize  = 40f;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.color     = Color.white;
+
+        bannerGO.SetActive(false);
+        Undo.RegisterCreatedObjectUndo(bannerGO, "Create LevelCompletePanel");
+        return bannerGO;
+    }
+
+    static GameObject CreateGameCompletePanel(Transform parent, GameManager gm)
+    {
+        GameObject panelGO = new GameObject("GameCompletePanel");
+        panelGO.transform.SetParent(parent, false);
+
+        RectTransform panelRect = panelGO.AddComponent<RectTransform>();
+        panelRect.anchorMin        = new Vector2(0.5f, 0.5f);
+        panelRect.anchorMax        = new Vector2(0.5f, 0.5f);
+        panelRect.pivot            = new Vector2(0.5f, 0.5f);
+        panelRect.anchoredPosition = Vector2.zero;
+        panelRect.sizeDelta        = new Vector2(500f, 380f);
+
+        Image bg = panelGO.AddComponent<Image>();
+        bg.color = new Color(0.05f, 0.05f, 0.12f, 0.95f);
+
+        // Congratulations Title
+        GameObject titleGO = new GameObject("Title");
+        titleGO.transform.SetParent(panelGO.transform, false);
+        RectTransform titleRect = titleGO.AddComponent<RectTransform>();
+        titleRect.anchoredPosition = new Vector2(0f, 130f);
+        titleRect.sizeDelta        = new Vector2(460f, 60f);
+        TextMeshProUGUI titleTMP = titleGO.AddComponent<TextMeshProUGUI>();
+        titleTMP.text      = "Congratulations!";
+        titleTMP.fontSize  = 46f;
+        titleTMP.fontStyle = FontStyles.Bold;
+        titleTMP.alignment = TextAlignmentOptions.Center;
+        titleTMP.color     = new Color(1f, 0.85f, 0.2f);
+
+        // Subtitle
+        GameObject subGO = new GameObject("Subtitle");
+        subGO.transform.SetParent(panelGO.transform, false);
+        RectTransform subRect = subGO.AddComponent<RectTransform>();
+        subRect.anchoredPosition = new Vector2(0f, 85f);
+        subRect.sizeDelta        = new Vector2(460f, 40f);
+        TextMeshProUGUI subTMP = subGO.AddComponent<TextMeshProUGUI>();
+        subTMP.text      = "You completed all 10 levels!";
+        subTMP.fontSize  = 24f;
+        subTMP.alignment = TextAlignmentOptions.Center;
+        subTMP.color     = Color.white;
+
+        // Final Coins
+        GameObject coinsGO = new GameObject("FinalCoins");
+        coinsGO.transform.SetParent(panelGO.transform, false);
+        RectTransform coinsRect = coinsGO.AddComponent<RectTransform>();
+        coinsRect.anchoredPosition = new Vector2(0f, 35f);
+        coinsRect.sizeDelta        = new Vector2(440f, 40f);
+        TextMeshProUGUI coinsTMP = coinsGO.AddComponent<TextMeshProUGUI>();
+        coinsTMP.text      = "Total Coins Collected: 0";
+        coinsTMP.fontSize  = 26f;
+        coinsTMP.alignment = TextAlignmentOptions.Center;
+        coinsTMP.color     = new Color(1f, 0.9f, 0.3f);
+
+        // Final Time
+        GameObject timeGO = new GameObject("FinalTime");
+        timeGO.transform.SetParent(panelGO.transform, false);
+        RectTransform timeRect = timeGO.AddComponent<RectTransform>();
+        timeRect.anchoredPosition = new Vector2(0f, -5f);
+        timeRect.sizeDelta        = new Vector2(440f, 40f);
+        TextMeshProUGUI timeTMP = timeGO.AddComponent<TextMeshProUGUI>();
+        timeTMP.text      = "Total Time: 00:00";
+        timeTMP.fontSize  = 26f;
+        timeTMP.alignment = TextAlignmentOptions.Center;
+        timeTMP.color     = Color.white;
+
+        // Buttons
+        Button replayBtn = CreateUIButton("ReplayButton", "Play Again", panelGO.transform, new Vector2(0f, -65f));
+        Button menuBtn   = CreateUIButton("MainMenuButton", "Main Menu", panelGO.transform, new Vector2(0f, -125f));
+
+        panelGO.SetActive(false);
+        Undo.RegisterCreatedObjectUndo(panelGO, "Create GameCompletePanel");
         return panelGO;
     }
 }

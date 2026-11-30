@@ -57,10 +57,51 @@ public class MazeSpawner : MonoBehaviour
     void Start()
     {
         if (generateOnStart)
-            GenerateMazeAndSpawnPlayer();
+            LoadAndSpawnLevel();
     }
 
     // ── Core logic ───────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Applies parameters from the current LevelConfig (size, shape, coins, traps)
+    /// and generates the level.
+    /// </summary>
+    public void LoadAndSpawnLevel()
+    {
+        if (LevelManager.Instance != null)
+        {
+            ApplyLevelConfig(LevelManager.Instance.GetCurrentConfig());
+        }
+
+        GenerateMazeAndSpawnPlayer();
+    }
+
+    void ApplyLevelConfig(LevelConfig config)
+    {
+        if (config == null || mazeGenerator == null) return;
+
+        var p = mazeGenerator.Parameters;
+        p.Width = config.width;
+        p.Height = config.height;
+        p.Shape = config.shape;
+        p.BraidFactor = config.braidFactor;
+        p.RoomCount = config.roomCount;
+        p.Seed = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
+
+        if (config.shape == MazeShape.CustomMask && !string.IsNullOrEmpty(config.maskShape))
+        {
+            p.CustomMaskTexture = MazeShapeMaskGenerator.CreateShapeMask(config.maskShape, 64);
+        }
+        else
+        {
+            p.CustomMaskTexture = null;
+        }
+
+        coinCount = config.coinCount;
+        trapCount = config.trapCount;
+
+        Debug.Log($"[MazeSpawner] Loaded {config.levelName}: {config.width}x{config.height}, Shape={config.shape}, Coins={coinCount}, Traps={trapCount}");
+    }
 
     /// <summary>
     /// Generate the maze, add wall colliders, and spawn player, finish, coins, and traps.
@@ -205,9 +246,16 @@ public class MazeSpawner : MonoBehaviour
         Rigidbody rb = player.GetComponent<Rigidbody>();
         if (rb != null)
         {
+            rb.isKinematic     = false;
             rb.position        = targetPos;
             rb.velocity        = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
+        }
+
+        PlayerMovement movement = player.GetComponent<PlayerMovement>();
+        if (movement != null)
+        {
+            movement.enabled = true;
         }
 
         Physics.SyncTransforms();

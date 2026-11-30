@@ -2,12 +2,12 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// Manages the simple gameplay HUD (Score and Timer).
-/// Attach to HUDCanvas and assign the Score and Timer TMP_Text elements.
+/// Manages the top HUD: Level (1 / 10), Coins Collected, and Timer.
 /// </summary>
 public class UIManager : MonoBehaviour
 {
     [Header("HUD Elements")]
+    public TMP_Text levelText;
     public TMP_Text scoreText;
     public TMP_Text timerText;
 
@@ -22,6 +22,12 @@ public class UIManager : MonoBehaviour
             UpdateScore(GameManager.Instance.Score);
         }
 
+        if (LevelManager.Instance != null)
+        {
+            LevelManager.Instance.OnLevelChanged += UpdateLevel;
+            UpdateLevel(LevelManager.Instance.currentLevel);
+        }
+
         if (timer == null)
         {
             timer = FindObjectOfType<Timer>();
@@ -34,6 +40,11 @@ public class UIManager : MonoBehaviour
         {
             GameManager.Instance.OnScoreChanged -= UpdateScore;
         }
+
+        if (LevelManager.Instance != null)
+        {
+            LevelManager.Instance.OnLevelChanged -= UpdateLevel;
+        }
     }
 
     void Update()
@@ -44,11 +55,19 @@ public class UIManager : MonoBehaviour
         }
     }
 
+    public void UpdateLevel(int currentLevel)
+    {
+        if (levelText != null)
+        {
+            levelText.text = $"Level: {currentLevel} / {LevelManager.MaxLevels}";
+        }
+    }
+
     public void UpdateScore(int score)
     {
         if (scoreText != null)
         {
-            scoreText.text = "Score: " + score;
+            scoreText.text = $"Coins: {score}";
         }
     }
 
