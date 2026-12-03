@@ -6,7 +6,8 @@ using UnityEngine;
 /// </summary>
 public class SpiderManCharacter : MonoBehaviour
 {
-    [Header("Animation")]
+    [Header("Size & Animation")]
+    public float modelScale = 1.45f;
     public float walkSwingSpeed = 10f;
     public float walkSwingAngle = 35f;
     public float turnSpeed = 14f;
@@ -85,6 +86,7 @@ public class SpiderManCharacter : MonoBehaviour
         GameObject root = new GameObject("SpiderManModel");
         root.transform.SetParent(transform, false);
         root.transform.localPosition = new Vector3(0f, -0.5f, 0f);
+        root.transform.localScale = Vector3.one * modelScale;
         modelRoot = root.transform;
 
         Material redMat   = CreateSuitMaterial(new Color(0.85f, 0.08f, 0.10f));
