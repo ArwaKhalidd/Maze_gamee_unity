@@ -9,8 +9,8 @@ using UnityEngine;
 public class PlayerMovement : MonoBehaviour
 {
     [Header("Movement")]
-    public float moveSpeed = 6f;
-    public float acceleration = 10f;
+    public float moveSpeed = 8f;
+    public float acceleration = 16f;
 
     [Header("Safety")]
     [Tooltip("If the player falls below this Y coordinate, lose 1 life and respawn.")]
@@ -31,7 +31,28 @@ public class PlayerMovement : MonoBehaviour
     {
         rb = GetComponent<Rigidbody>();
         if (rb != null)
+        {
             rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
+            rb.drag = 0f;
+            rb.angularDrag = 0f;
+        }
+
+        // Zero-friction collider so Spider-Man glides smoothly along walls without snagging
+        Collider col = GetComponent<Collider>();
+        if (col != null)
+        {
+            PhysicMaterial smoothMat = new PhysicMaterial("PlayerSmooth");
+            smoothMat.dynamicFriction = 0f;
+            smoothMat.staticFriction = 0f;
+            smoothMat.bounciness = 0f;
+            smoothMat.frictionCombine = PhysicMaterialCombine.Minimum;
+            smoothMat.bounceCombine = PhysicMaterialCombine.Minimum;
+            col.material = smoothMat;
+
+            if (col is SphereCollider sc && sc.radius > 0.42f)
+                sc.radius = 0.42f;
+        }
+
         baseMoveSpeed = moveSpeed;
 
         if (GetComponent<SpiderManCharacter>() == null)
