@@ -63,12 +63,12 @@ public static class MazeWallThemeFactory
         switch (level)
         {
             case 2:
-                // Level 2: Wooden Log / Rounded Column (8-sided cylinder)
-                return CreateCylinderMesh(1.0f, 2.5f, 8);
+                // Level 2: Warm Oak Beveled Wall (clean tapered block, no hexagonal post)
+                return CreateTaperedBoxMesh(2.0f, 1.75f, 2.4f);
 
             case 3:
-                // Level 3: Crystal Prism (6-sided hexagonal prism)
-                return CreateCylinderMesh(1.1f, 2.6f, 6);
+                // Level 3: Emerald Crystal Block (clean solid block)
+                return CreateBoxMesh(2.0f, 2.6f, 2.0f);
 
             case 4:
                 // Level 4: Futuristic Chamfered Tech Block (Tapered box)
@@ -79,20 +79,20 @@ public static class MazeWallThemeFactory
                 return CreateBattlementMesh(2.0f, 2.5f, 2.0f);
 
             case 6:
-                // Level 6: Golden Temple Column (12-sided fluted column)
-                return CreateCylinderMesh(0.95f, 2.7f, 12);
+                // Level 6: Golden Temple Block (clean beveled column block)
+                return CreateTaperedBoxMesh(2.0f, 1.8f, 2.7f);
 
             case 7:
-                // Level 7: Obsidian Spire (Sharply tapered pyramid pillar)
-                return CreateTaperedBoxMesh(2.0f, 1.2f, 2.8f);
+                // Level 7: Obsidian Spire (tapered box pillar)
+                return CreateTaperedBoxMesh(2.0f, 1.35f, 2.8f);
 
             case 8:
                 // Level 8: Industrial Heavy Post (Cross / I-shaped profile)
                 return CreateCrossPostMesh(2.0f, 2.4f);
 
             case 9:
-                // Level 9: Candy/Toy Dome Pillar (Cylinder with rounded top)
-                return CreateCylinderMesh(1.05f, 2.3f, 10);
+                // Level 9: Pastel Toy Battlement (clean notched block)
+                return CreateBattlementMesh(2.0f, 2.3f, 2.0f);
 
             case 10:
                 // Level 10: Grand Monolith (Sleek tall beveled pillar)
