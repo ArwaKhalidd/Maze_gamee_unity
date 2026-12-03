@@ -7,7 +7,7 @@ using UnityEngine;
 public class SpiderManCharacter : MonoBehaviour
 {
     [Header("Size & Animation")]
-    public float modelScale = 1.45f;
+    public float modelScale = 1.85f;
     public float walkSwingSpeed = 10f;
     public float walkSwingAngle = 35f;
     public float turnSpeed = 14f;

@@ -21,12 +21,24 @@ public class PowerUp : MonoBehaviour
 
     private bool collected = false;
 
+    void Awake()
+    {
+        SphereCollider triggerCol = gameObject.AddComponent<SphereCollider>();
+        triggerCol.isTrigger = true;
+        triggerCol.radius = 1.6f;
+    }
+
     void Update()
     {
         transform.Rotate(Vector3.up, rotateSpeed * Time.deltaTime, Space.World);
     }
 
     void OnTriggerEnter(Collider other)
+    {
+        TryCollect(other.gameObject);
+    }
+
+    void OnTriggerStay(Collider other)
     {
         TryCollect(other.gameObject);
     }

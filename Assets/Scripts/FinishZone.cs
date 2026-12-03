@@ -28,6 +28,11 @@ public class FinishZone : MonoBehaviour
         TryTrigger(other.gameObject);
     }
 
+    void OnTriggerStay(Collider other)
+    {
+        TryTrigger(other.gameObject);
+    }
+
     void OnCollisionEnter(Collision collision)
     {
         TryTrigger(collision.gameObject);

@@ -96,6 +96,21 @@ public class Trap : MonoBehaviour
         }
 
         cachedRenderer.sharedMaterial = activeMat;
+        EnsureEasyTriggerCollider();
+    }
+
+    void EnsureEasyTriggerCollider()
+    {
+        // Make sure flat traps (Hole, Spikes, RotatingBlade) still have a tall trigger box
+        // so the player reliably hits them whenever stepping on or touching them.
+        BoxCollider extraTrigger = GetComponent<BoxCollider>();
+        if (extraTrigger == null)
+            extraTrigger = gameObject.AddComponent<BoxCollider>();
+
+        extraTrigger.isTrigger = true;
+        float sy = Mathf.Max(0.05f, transform.localScale.y);
+        float targetLocalHeight = Mathf.Max(1.2f, 1.5f / sy);
+        extraTrigger.size = new Vector3(1.25f, targetLocalHeight, 1.25f);
     }
 
     void Update()
@@ -136,8 +151,8 @@ public class Trap : MonoBehaviour
 
     void OnTriggerStay(Collider other)
     {
-        if (trapType == TrapType.FireTrap && isFireActive)
-            TryDamagePlayer(other.gameObject);
+        if (trapType == TrapType.FireTrap && !isFireActive) return;
+        TryDamagePlayer(other.gameObject);
     }
 
     void OnCollisionEnter(Collision collision)

@@ -19,6 +19,13 @@ public class Coin : MonoBehaviour
     private bool collected = false;
     private PlayerMovement cachedPlayer;
 
+    void Awake()
+    {
+        SphereCollider triggerCol = gameObject.AddComponent<SphereCollider>();
+        triggerCol.isTrigger = true;
+        triggerCol.radius = 1.6f;
+    }
+
     void Start()
     {
         cachedPlayer = FindObjectOfType<PlayerMovement>();
@@ -43,6 +50,11 @@ public class Coin : MonoBehaviour
     }
 
     void OnTriggerEnter(Collider other)
+    {
+        TryCollect(other.gameObject);
+    }
+
+    void OnTriggerStay(Collider other)
     {
         TryCollect(other.gameObject);
     }
