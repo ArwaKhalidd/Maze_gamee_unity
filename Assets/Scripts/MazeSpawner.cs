@@ -436,7 +436,10 @@ public class MazeSpawner : MonoBehaviour
         MovePlayerToCell(StartCell);
     }
 
-    /// <summary>Creates 4 invisible BoxCollider walls around the maze perimeter so the player cannot escape.</summary>
+    /// <summary>
+    /// Creates invisible BoxCollider walls around the maze perimeter AND seals every
+    /// outer opening (e.g. entrances/exits on shaped mazes) so the player can never leave the maze.
+    /// </summary>
     void CreateMazeBoundaries(MazeGrid grid)
     {
         if (boundariesRoot != null)
@@ -448,12 +451,40 @@ public class MazeSpawner : MonoBehaviour
         float totalW = grid.Width * cs;
         float totalD = grid.Height * cs;
         float wallH = 6f;
-        float wallT = Mathf.Max(1f, wt);
+        float wallT = Mathf.Max(0.6f, wt);
 
-        CreateBoundaryWall("Boundary_South", new Vector3(totalW * 0.5f, wallH * 0.5f, -wallT * 0.5f), new Vector3(totalW + wallT * 2f, wallH, wallT));
-        CreateBoundaryWall("Boundary_North", new Vector3(totalW * 0.5f, wallH * 0.5f, totalD + wallT * 0.5f), new Vector3(totalW + wallT * 2f, wallH, wallT));
-        CreateBoundaryWall("Boundary_West",  new Vector3(-wallT * 0.5f, wallH * 0.5f, totalD * 0.5f), new Vector3(wallT, wallH, totalD + wallT * 2f));
-        CreateBoundaryWall("Boundary_East",  new Vector3(totalW + wallT * 0.5f, wallH * 0.5f, totalD * 0.5f), new Vector3(wallT, wallH, totalD + wallT * 2f));
+        // 1. Seal every opening on active cells that borders an inactive/out-of-bounds cell
+        foreach (MazeCell cell in grid.ActiveCells())
+        {
+            foreach (Direction dir in DirectionUtil.All)
+            {
+                DirectionUtil.Offset(dir, out int dx, out int dy);
+                int nx = cell.X + dx;
+                int ny = cell.Y + dy;
+                WallFlags wall = DirectionUtil.ToWall(dir);
+
+                if (!cell.HasWall(wall) && !grid.IsActive(nx, ny))
+                {
+                    Vector3 edgePos = new Vector3(
+                        (cell.X + 0.5f + dx * 0.5f) * cs,
+                        wallH * 0.5f,
+                        (cell.Y + 0.5f + dy * 0.5f) * cs);
+
+                    Vector3 size = dx != 0
+                        ? new Vector3(wallT, wallH, cs + wallT)
+                        : new Vector3(cs + wallT, wallH, wallT);
+
+                    CreateBoundaryWall($"OpeningSeal_{cell.X}_{cell.Y}_{dir}", edgePos, size);
+                }
+            }
+        }
+
+        // 2. Outer bounding box safety walls around the full grid
+        float outerT = Mathf.Max(1f, wt);
+        CreateBoundaryWall("Boundary_South", new Vector3(totalW * 0.5f, wallH * 0.5f, -outerT * 0.5f), new Vector3(totalW + outerT * 2f, wallH, outerT));
+        CreateBoundaryWall("Boundary_North", new Vector3(totalW * 0.5f, wallH * 0.5f, totalD + outerT * 0.5f), new Vector3(totalW + outerT * 2f, wallH, outerT));
+        CreateBoundaryWall("Boundary_West",  new Vector3(-outerT * 0.5f, wallH * 0.5f, totalD * 0.5f), new Vector3(outerT, wallH, totalD + outerT * 2f));
+        CreateBoundaryWall("Boundary_East",  new Vector3(totalW + outerT * 0.5f, wallH * 0.5f, totalD * 0.5f), new Vector3(outerT, wallH, totalD + outerT * 2f));
     }
 
     void CreateBoundaryWall(string wallName, Vector3 localPos, Vector3 size)

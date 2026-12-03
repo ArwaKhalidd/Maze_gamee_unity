@@ -30,6 +30,8 @@ public class PlayerMovement : MonoBehaviour
     void Start()
     {
         rb = GetComponent<Rigidbody>();
+        if (rb != null)
+            rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
         baseMoveSpeed = moveSpeed;
     }
 
