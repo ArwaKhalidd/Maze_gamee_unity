@@ -474,17 +474,12 @@ public static class MazeSceneSetup
         titleTMP.alignment = TextAlignmentOptions.Center;
         titleTMP.color     = new Color(0.9f, 0.85f, 0.1f);
 
-        // Buttons: Play (New Game), Continue, Exit
-        Button playBtn     = CreateUIButton("PlayButton",     "New Game",  canvasGO.transform, new Vector2(0f, 30f));
-        Button continueBtn = CreateUIButton("ContinueButton", "Continue",  canvasGO.transform, new Vector2(0f, -35f));
-        Button exitBtn     = CreateUIButton("ExitButton",     "Exit",      canvasGO.transform, new Vector2(0f, -100f));
+        // Buttons: Play, Exit
+        Button playBtn = CreateUIButton("PlayButton", "Play", canvasGO.transform, new Vector2(0f, 10f));
+        Button exitBtn = CreateUIButton("ExitButton", "Exit", canvasGO.transform, new Vector2(0f, -65f));
 
-        menu.continueButton = continueBtn;
-        menu.continueButtonText = continueBtn.GetComponentInChildren<TextMeshProUGUI>();
-
-        UnityEventTools.AddPersistentListener(playBtn.onClick,     menu.PlayGame);
-        UnityEventTools.AddPersistentListener(continueBtn.onClick, menu.ContinueGame);
-        UnityEventTools.AddPersistentListener(exitBtn.onClick,     menu.ExitGame);
+        UnityEventTools.AddPersistentListener(playBtn.onClick, menu.PlayGame);
+        UnityEventTools.AddPersistentListener(exitBtn.onClick, menu.ExitGame);
 
         // Save
         if (!AssetDatabase.IsValidFolder("Assets/Scenes"))

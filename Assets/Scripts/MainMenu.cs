@@ -21,21 +21,12 @@ public class MainMenu : MonoBehaviour
 
     void Start()
     {
-        int highestUnlocked = LevelManager.GetHighestUnlockedLevel();
-
         if (continueButton != null)
-        {
-            // Only enable Continue if player has progressed past Level 1
-            bool hasProgress = highestUnlocked > 1;
-            continueButton.interactable = hasProgress;
+            continueButton.gameObject.SetActive(false);
 
-            if (continueButtonText != null)
-            {
-                continueButtonText.text = hasProgress
-                    ? $"Continue (Lvl {highestUnlocked})"
-                    : "Continue";
-            }
-        }
+        Transform cb = transform.Find("ContinueButton");
+        if (cb != null)
+            cb.gameObject.SetActive(false);
     }
 
     /// <summary>Starts a new game from Level 1.</summary>
