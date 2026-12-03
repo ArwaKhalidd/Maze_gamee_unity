@@ -226,6 +226,18 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    /// <summary>Quits the application (also stops Play Mode in the Unity Editor).</summary>
+    public void ExitGame()
+    {
+        Time.timeScale = 1f;
+        Debug.Log("[GameManager] Exiting game.");
+        Application.Quit();
+
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#endif
+    }
+
     public bool IsPlaying => CurrentState == GameState.Playing;
     public bool IsWin     => CurrentState == GameState.Win;
     public bool IsLose    => CurrentState == GameState.Lose;

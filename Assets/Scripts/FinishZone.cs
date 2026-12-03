@@ -75,38 +75,17 @@ public class FinishZone : MonoBehaviour
             yield break;
         }
 
-        // Show "Level Complete" results panel with Star Rating for 2.5 seconds
+        // Show Victory Menu with Star Rating + Continue (Level X) / Restart buttons
+        Time.timeScale = 0f;
         if (LevelUI.Instance != null)
         {
             LevelUI.Instance.ShowLevelResults(currentLvl, levelTime, levelCoins, livesLeft);
         }
-
-        yield return new WaitForSecondsRealtime(2.5f);
-
-        if (LevelUI.Instance != null)
+        else if (victoryPanel != null)
         {
-            LevelUI.Instance.HideLevelComplete();
+            victoryPanel.SetActive(true);
         }
-
-        // Advance level in LevelManager and regenerate maze
-        if (LevelManager.Instance != null)
-        {
-            LevelManager.Instance.AdvanceToNextLevel();
-        }
-
-        MazeSpawner spawner = FindObjectOfType<MazeSpawner>();
-        if (spawner != null)
-        {
-            spawner.LoadAndSpawnLevel();
-        }
-
-        if (GameManager.Instance != null)
-        {
-            GameManager.Instance.ResumePlayingNextLevel();
-        }
-
-        // Reset trigger flag for the new level
-        triggered = false;
+        yield break;
     }
 
     void StopPlayer(GameObject playerObj)

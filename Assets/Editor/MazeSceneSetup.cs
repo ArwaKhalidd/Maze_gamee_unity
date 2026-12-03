@@ -474,9 +474,14 @@ public static class MazeSceneSetup
         titleTMP.alignment = TextAlignmentOptions.Center;
         titleTMP.color     = new Color(0.9f, 0.85f, 0.1f);
 
-        // Buttons: Play, Exit
-        Button playBtn = CreateUIButton("PlayButton", "Play", canvasGO.transform, new Vector2(0f, 10f));
+        // Buttons: New Game, Exit
+        Button playBtn = CreateUIButton("PlayButton", "New Game", canvasGO.transform, new Vector2(0f, 10f));
         Button exitBtn = CreateUIButton("ExitButton", "Exit", canvasGO.transform, new Vector2(0f, -65f));
+
+        Image playImg = playBtn.GetComponent<Image>();
+        if (playImg != null) playImg.color = new Color(0.14f, 0.62f, 0.36f);
+        Image exitImg = exitBtn.GetComponent<Image>();
+        if (exitImg != null) exitImg.color = new Color(0.72f, 0.20f, 0.24f);
 
         UnityEventTools.AddPersistentListener(playBtn.onClick, menu.PlayGame);
         UnityEventTools.AddPersistentListener(exitBtn.onClick, menu.ExitGame);
@@ -759,7 +764,7 @@ public static class MazeSceneSetup
         panelRect.sizeDelta       = new Vector2(420f, 340f);
 
         Image bg = panelGO.AddComponent<Image>();
-        bg.color = new Color(0f, 0f, 0f, 0.88f);
+        bg.color = new Color(0.08f, 0.10f, 0.16f, 0.95f);
 
         // Title: Game Over
         GameObject titleGO = new GameObject("LoseTitle");
@@ -768,11 +773,11 @@ public static class MazeSceneSetup
         titleRect.anchoredPosition = new Vector2(0f, 110f);
         titleRect.sizeDelta        = new Vector2(380f, 60f);
         TextMeshProUGUI titleTMP = titleGO.AddComponent<TextMeshProUGUI>();
-        titleTMP.text      = "Game Over";
-        titleTMP.fontSize  = 50f;
+        titleTMP.text      = "GAME OVER";
+        titleTMP.fontSize  = 48f;
         titleTMP.fontStyle = FontStyles.Bold;
         titleTMP.alignment = TextAlignmentOptions.Center;
-        titleTMP.color     = new Color(1f, 0.25f, 0.25f);
+        titleTMP.color     = new Color(1f, 0.30f, 0.30f);
 
         // Score of Coins
         GameObject scoreGO = new GameObject("ScoreText");
@@ -782,24 +787,29 @@ public static class MazeSceneSetup
         scoreRect.sizeDelta        = new Vector2(380f, 45f);
         TextMeshProUGUI scoreTMP = scoreGO.AddComponent<TextMeshProUGUI>();
         scoreTMP.text      = "Coins: 0";
-        scoreTMP.fontSize  = 30f;
+        scoreTMP.fontSize  = 28f;
         scoreTMP.alignment = TextAlignmentOptions.Center;
-        scoreTMP.color     = new Color(1f, 0.85f, 0.1f);
+        scoreTMP.color     = new Color(1f, 0.85f, 0.18f);
 
-        // Buttons
+        // Buttons: Restart, Exit
         Button restartBtn = CreateUIButton("RestartButton", "Restart", panelGO.transform, new Vector2(0f, -20f));
-        Button menuBtn    = CreateUIButton("MainMenuButton", "Main Menu", panelGO.transform, new Vector2(0f, -85f));
+        Button exitBtn    = CreateUIButton("ExitButton",    "Exit",    panelGO.transform, new Vector2(0f, -85f));
+
+        Image restartImg = restartBtn.GetComponent<Image>();
+        if (restartImg != null) restartImg.color = new Color(0.14f, 0.62f, 0.36f);
+        Image exitImg = exitBtn.GetComponent<Image>();
+        if (exitImg != null) exitImg.color = new Color(0.72f, 0.20f, 0.24f);
 
         GameOverUI gameOverUI = panelGO.AddComponent<GameOverUI>();
         gameOverUI.titleText = titleTMP;
         gameOverUI.scoreText = scoreTMP;
         gameOverUI.restartButton = restartBtn;
-        gameOverUI.mainMenuButton = menuBtn;
+        gameOverUI.mainMenuButton = exitBtn;
 
         if (gm != null)
         {
             UnityEventTools.AddPersistentListener(restartBtn.onClick, gm.RestartGame);
-            UnityEventTools.AddPersistentListener(menuBtn.onClick,    gm.LoadMainMenu);
+            UnityEventTools.AddPersistentListener(exitBtn.onClick,    gm.ExitGame);
         }
 
         panelGO.SetActive(false);
