@@ -33,6 +33,9 @@ public class PlayerMovement : MonoBehaviour
         if (rb != null)
             rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
         baseMoveSpeed = moveSpeed;
+
+        if (GetComponent<SpiderManCharacter>() == null)
+            gameObject.AddComponent<SpiderManCharacter>();
     }
 
     void Update()
